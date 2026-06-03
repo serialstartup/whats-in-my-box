@@ -26,6 +26,12 @@
     "plugins": [
       "expo-router",
       [
+        "react-native-agora",
+        {
+          "microphonePermission": "Sesli iletişim için mikrofon erişimi gereklidir."
+        }
+      ],
+      [
         "expo-splash-screen",
         {
           "backgroundColor": "#208AEF",
