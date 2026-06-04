@@ -1,14 +1,17 @@
 {
   "expo": {
     "name": "suprise-box",
-    "slug": "suprise-box",
+    "slug": "whats-in-my-box",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "suprisebox",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "icon": "./assets/expo.icon"
+      "icon": "./assets/expo.icon",
+      "infoPlist": {
+        "NSMicrophoneUsageDescription": "Sesli iletişim için mikrofon erişimi gereklidir."
+      }
     },
     "android": {
       "adaptiveIcon": {
@@ -17,7 +20,10 @@
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "permissions": [
+        "android.permission.RECORD_AUDIO"
+      ]
     },
     "web": {
       "output": "static",
@@ -25,12 +31,6 @@
     },
     "plugins": [
       "expo-router",
-      [
-        "react-native-agora",
-        {
-          "microphonePermission": "Sesli iletişim için mikrofon erişimi gereklidir."
-        }
-      ],
       [
         "expo-splash-screen",
         {
@@ -42,9 +42,12 @@
         }
       ]
     ],
-    "experiments": {
-      "typedRoutes": true,
-      "reactCompiler": true
-    }
+    "extra": {
+      "router": {},
+      "eas": {
+        "projectId": "f8957dbd-86a6-44fb-be96-c4db0e3115eb"
+      }
+    },
+    "owner": "shannonclaude"
   }
 }
