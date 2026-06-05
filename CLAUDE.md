@@ -2,7 +2,10 @@
 
 # Kutumda Ne Var? — Proje Notları
 
+- Detaylı bilgiler için obsidian dosyasını oku: '/Users/oguztasci/Desktop/secondBrain/application-ideas'.
+
 ## Tech Stack
+
 - React Native 0.85.3 + Expo 56.0.8 + TypeScript
 - Expo Router (file-based routing)
 - NativeWind v4 (Tailwind for React Native)
@@ -10,6 +13,7 @@
 - Agora.io (sesli iletişim — EAS Development Build gerektirir)
 
 ## Önemli Kurallar
+
 - Expo dokümanlarını DAIMA versiyonlu oku: https://docs.expo.dev/versions/v56.0.0/
 - Her oturumda Obsidian log oluştur: `/Users/oguztasci/Desktop/secondBrain/application-ideas/YYYY-MM-DD-kutumda-ne-var.md` (varsa üzerine yaz)
 - **Önce fonksiyon, sonra tasarım** — çalışan kod > güzel arayüz
@@ -18,6 +22,7 @@
 - Agora credential: `.env` dosyasında `EXPO_PUBLIC_AGORA_APP_ID`
 
 ## Proje Yapısı
+
 ```
 src/
   app/
@@ -32,5 +37,6 @@ src/
 ```
 
 ## Credentials Nereden Alınır
+
 - Supabase URL + Anon Key: Supabase dashboard → Project Settings → API
 - Agora App ID: Agora Console → Project Management → uygulama seç → App ID
