@@ -127,6 +127,11 @@ export default function GameScreen() {
     };
   }, [gameState?.phase, gameState?.timer_end, myPlayerId]);
 
+  // ── Helpers ──────────────────────────────────────────────────────────────
+  const isDescriber = myPlayerId === gameState?.describer_id;
+  const isGuesser = myPlayerId !== gameState?.describer_id && myPlayerId !== null;
+
+  // ── Reveal countdown ─────────────────────────────────────────────────────
   useEffect(() => {
     if (gameState?.phase !== 'reveal' || !isDescriber) {
       if (revealTimerRef.current) clearInterval(revealTimerRef.current);
@@ -151,7 +156,6 @@ export default function GameScreen() {
     };
   }, [gameState?.phase, isDescriber]);
 
-  // ── Helpers ──────────────────────────────────────────────────────────────
   const updateGameState = useCallback(
     async (patch: Partial<GameState>) => {
       if (!roomId || !gameState) return;
@@ -160,9 +164,6 @@ export default function GameScreen() {
     },
     [roomId, gameState]
   );
-
-  const isDescriber = myPlayerId === gameState?.describer_id;
-  const isGuesser = myPlayerId !== gameState?.describer_id && myPlayerId !== null;
 
   // ── Actions ──────────────────────────────────────────────────────────────
   async function handleChoice(choice: "truth" | "bluff") {
