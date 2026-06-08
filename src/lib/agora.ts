@@ -4,20 +4,25 @@
 type AgoraEngine = {
   initialize: (config: object) => void;
   enableAudio: () => Promise<void>;
+  enableVideo: () => Promise<void>;
+  startPreview: () => void;
+  muteLocalAudioStream: (muted: boolean) => void;
+  muteLocalVideoStream: (muted: boolean) => void;
   joinChannel: (token: string, channelName: string, uid: number, options: object) => void;
   leaveChannel: () => void;
   release: () => void;
 };
 
 let engine: AgoraEngine | null = null;
+let agoraModule: any = null;
 
 function loadAgora() {
-  // react-native-agora calls console.error internally when the native module
-  // is not linked; suppress it since we handle this case gracefully below.
+  if (agoraModule) return agoraModule;
   const prev = console.error;
   console.error = () => {};
   try {
-    return require("react-native-agora");
+    agoraModule = require('react-native-agora');
+    return agoraModule;
   } catch {
     return null;
   } finally {
@@ -42,20 +47,45 @@ function getAgoraEngine(): AgoraEngine | null {
   }
 }
 
+export function isAgoraAvailable(): boolean {
+  return loadAgora() !== null;
+}
+
+/** Audio + video channel — use in game screen (EAS build only) */
+export async function joinVideoChannel(channelName: string, uid: number): Promise<boolean> {
+  const agora = loadAgora();
+  const rtcEngine = getAgoraEngine();
+  if (!rtcEngine || !agora) return false;
+  await rtcEngine.enableAudio();
+  await rtcEngine.enableVideo();
+  rtcEngine.startPreview();
+  rtcEngine.joinChannel('', channelName, uid, {
+    clientRoleType: agora.ClientRoleType.ClientRoleBroadcaster,
+  });
+  return true;
+}
+
+/** Audio-only channel — used by lobby */
 export async function joinVoiceChannel(channelName: string, uid: number) {
   const agora = loadAgora();
   const rtcEngine = getAgoraEngine();
-  if (!rtcEngine || !agora) throw new Error("Agora native modülü yüklü değil");
+  if (!rtcEngine || !agora) throw new Error('Agora native modülü yüklü değil');
   await rtcEngine.enableAudio();
-  rtcEngine.joinChannel("", channelName, uid, {
+  rtcEngine.joinChannel('', channelName, uid, {
     clientRoleType: agora.ClientRoleType.ClientRoleBroadcaster,
   });
 }
 
+export function muteLocalAudio(muted: boolean) {
+  engine?.muteLocalAudioStream(muted);
+}
+
+export function muteLocalVideo(muted: boolean) {
+  engine?.muteLocalVideoStream(muted);
+}
+
 export function leaveVoiceChannel() {
-  if (engine) {
-    engine.leaveChannel();
-  }
+  engine?.leaveChannel();
 }
 
 export function destroyAgoraEngine() {
