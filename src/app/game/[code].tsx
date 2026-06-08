@@ -12,7 +12,6 @@ import { supabase, type GameState, type RoomPlayer } from '../../lib/supabase';
 import { getRandomItem } from '../../data/items';
 import { getMyPlayerId } from '../../lib/session';
 import { colors, overlay } from '../../lib/colors';
-import { InitialsAvatar } from '../../components/game/InitialsAvatar';
 import { ItemCard } from '../../components/game/ItemCard';
 import { GameTopBar } from '../../components/game/GameTopBar';
 
@@ -238,11 +237,6 @@ export default function GameScreen() {
       .from("rooms")
       .update({ game_state: initialState, status: "playing" })
       .eq("id", roomId);
-  }
-
-  // ── Render helpers ───────────────────────────────────────────────────────
-  function getPlayerName(id: string) {
-    return players.find((p) => p.id === id)?.name ?? "Oyuncu";
   }
 
   // ── Loading ──────────────────────────────────────────────────────────────
