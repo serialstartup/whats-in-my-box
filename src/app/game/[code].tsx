@@ -1,0 +1,691 @@
+import { useEffect, useState, useRef, useCallback } from 'react';
+import {
+  View,
+  Text,
+  TouchableOpacity,
+  Alert,
+  ActivityIndicator,
+  StyleSheet,
+} from 'react-native';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { supabase, type GameState, type RoomPlayer } from '../../lib/supabase';
+import { getRandomItem } from '../../data/items';
+import { getMyPlayerId } from '../../lib/session';
+import { colors, overlay } from '../../lib/colors';
+import { InitialsAvatar } from '../../components/game/InitialsAvatar';
+import { ItemCard } from '../../components/game/ItemCard';
+import { GameTopBar } from '../../components/game/GameTopBar';
+
+const ROUND_COUNT = 3;
+const TIMER_SECONDS = 30;
+
+export default function GameScreen() {
+  const { code } = useLocalSearchParams<{ code: string }>();
+  const router = useRouter();
+
+  const [gameState, setGameState] = useState<GameState | null>(null);
+  const [players, setPlayers] = useState<RoomPlayer[]>([]);
+  const [roomId, setRoomId] = useState<string | null>(null);
+  const [myPlayerId, setMyPlayerId] = useState<string | null>(null);
+  const [timeLeft, setTimeLeft] = useState<number>(TIMER_SECONDS);
+  const [loading, setLoading] = useState(true);
+
+  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  const REVEAL_SECONDS = 12;
+  const [revealLeft, setRevealLeft] = useState(REVEAL_SECONDS);
+  const [revealReady, setRevealReady] = useState(false);
+  const revealTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  // ── Load initial state ───────────────────────────────────────────────────
+  useEffect(() => {
+    if (!code) return;
+    loadRoom();
+  }, [code]);
+
+  async function loadRoom() {
+    const { data: room } = await supabase
+      .from("rooms")
+      .select("id, game_state")
+      .eq("code", code)
+      .single();
+
+    if (!room) {
+      Alert.alert("Hata", "Oda bulunamadı.");
+      router.back();
+      return;
+    }
+
+    setRoomId(room.id);
+
+    const { data: roomPlayers } = await supabase
+      .from("room_players")
+      .select()
+      .eq("room_id", room.id)
+      .order("created_at");
+
+    if (roomPlayers) setPlayers(roomPlayers);
+
+    if (room.game_state) setGameState(room.game_state as GameState);
+
+    setLoading(false);
+  }
+
+  // ── Real-time subscription ───────────────────────────────────────────────
+  useEffect(() => {
+    if (!roomId) return;
+
+    const channel = supabase
+      .channel(`game-${code}`)
+      .on(
+        "postgres_changes",
+        { event: "UPDATE", schema: "public", table: "rooms", filter: `id=eq.${roomId}` },
+        (payload) => {
+          const updated = payload.new as { game_state: GameState };
+          if (updated.game_state) setGameState(updated.game_state);
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [roomId, code]);
+
+  useEffect(() => {
+    if (players.length === 0) return;
+    const stored = getMyPlayerId();
+    if (stored && players.find((p) => p.id === stored)) {
+      setMyPlayerId(stored);
+    }
+  }, [players]);
+
+  // ── Timer countdown ──────────────────────────────────────────────────────
+  useEffect(() => {
+    if (gameState?.phase !== "playing" || !gameState.timer_end) {
+      if (timerRef.current) clearInterval(timerRef.current);
+      return;
+    }
+
+    function tick() {
+      const end = new Date(gameState!.timer_end!).getTime();
+      const remaining = Math.max(0, Math.ceil((end - Date.now()) / 1000));
+      setTimeLeft(remaining);
+      if (remaining === 0) {
+        if (timerRef.current) clearInterval(timerRef.current);
+        // Only the describer triggers phase transition to avoid race
+        if (myPlayerId === gameState!.describer_id) {
+          advanceToGuessing();
+        }
+      }
+    }
+
+    tick();
+    timerRef.current = setInterval(tick, 500);
+    return () => {
+      if (timerRef.current) clearInterval(timerRef.current);
+    };
+  }, [gameState?.phase, gameState?.timer_end, myPlayerId]);
+
+  useEffect(() => {
+    if (gameState?.phase !== 'reveal' || !isDescriber) {
+      if (revealTimerRef.current) clearInterval(revealTimerRef.current);
+      setRevealLeft(REVEAL_SECONDS);
+      setRevealReady(false);
+      return;
+    }
+    setRevealLeft(REVEAL_SECONDS);
+    setRevealReady(false);
+    revealTimerRef.current = setInterval(() => {
+      setRevealLeft((prev) => {
+        if (prev <= 1) {
+          clearInterval(revealTimerRef.current!);
+          setRevealReady(true);
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+    return () => {
+      if (revealTimerRef.current) clearInterval(revealTimerRef.current);
+    };
+  }, [gameState?.phase, isDescriber]);
+
+  // ── Helpers ──────────────────────────────────────────────────────────────
+  const updateGameState = useCallback(
+    async (patch: Partial<GameState>) => {
+      if (!roomId || !gameState) return;
+      const next = { ...gameState, ...patch };
+      await supabase.from("rooms").update({ game_state: next }).eq("id", roomId);
+    },
+    [roomId, gameState]
+  );
+
+  const isDescriber = myPlayerId === gameState?.describer_id;
+  const isGuesser = myPlayerId !== gameState?.describer_id && myPlayerId !== null;
+
+  // ── Actions ──────────────────────────────────────────────────────────────
+  async function handleChoice(choice: "truth" | "bluff") {
+    const timerEnd = new Date(Date.now() + TIMER_SECONDS * 1000).toISOString();
+    await updateGameState({ choice, phase: "playing", timer_end: timerEnd });
+  }
+
+  async function handleAskQuestion() {
+    if (!gameState || gameState.questions_used >= 3) return;
+    await updateGameState({ questions_used: gameState.questions_used + 1 });
+  }
+
+  async function advanceToGuessing() {
+    await updateGameState({ phase: "guessing" });
+  }
+
+  async function handleGuess(guess: "truth" | "bluff") {
+    if (!gameState) return;
+    const correct =
+      (guess === "truth" && gameState.choice === "truth") ||
+      (guess === "bluff" && gameState.choice === "bluff");
+
+    const scores = { ...(gameState.scores ?? {}) };
+    const winner = correct ? myPlayerId! : gameState.describer_id;
+    scores[winner] = (scores[winner] ?? 0) + 1;
+
+    await updateGameState({ guess, phase: "result", scores });
+  }
+
+  async function handleNextRound() {
+    if (!gameState || !players.length) return;
+    const nextRound = gameState.round + 1;
+
+    if (nextRound > ROUND_COUNT) {
+      await updateGameState({ phase: "finished" });
+      return;
+    }
+
+    // Swap describer: find the other player
+    const otherPlayer = players.find((p) => p.id !== gameState.describer_id);
+    const nextDescriberId = otherPlayer?.id ?? gameState.describer_id;
+    const nextItem = getRandomItem();
+
+    await updateGameState({
+      round: nextRound,
+      phase: "reveal",
+      describer_id: nextDescriberId,
+      item: { id: nextItem.id, label: nextItem.label, emoji: nextItem.emoji },
+      choice: null,
+      timer_end: null,
+      questions_used: 0,
+      guess: null,
+    });
+  }
+
+  async function handlePlayAgain() {
+    if (!roomId || !players.length) return;
+    const item = getRandomItem();
+    const hostPlayer = players.find((p) => p.role === "host")!;
+    const initialState: GameState = {
+      round: 1,
+      phase: "reveal",
+      describer_id: hostPlayer.id,
+      item: { id: item.id, label: item.label, emoji: item.emoji },
+      choice: null,
+      timer_end: null,
+      questions_used: 0,
+      guess: null,
+      scores: {},
+    };
+    await supabase
+      .from("rooms")
+      .update({ game_state: initialState, status: "playing" })
+      .eq("id", roomId);
+  }
+
+  // ── Render helpers ───────────────────────────────────────────────────────
+  function getPlayerName(id: string) {
+    return players.find((p) => p.id === id)?.name ?? "Oyuncu";
+  }
+
+  // ── Loading ──────────────────────────────────────────────────────────────
+  if (loading || !gameState || !myPlayerId) {
+    return (
+      <View style={gs.loadingScreen}>
+        <ActivityIndicator color={colors.coral} size="large" />
+        <Text style={gs.loadingText}>Oyun yükleniyor...</Text>
+      </View>
+    );
+  }
+
+  // ── Phase: reveal ────────────────────────────────────────────────────────
+  if (gameState.phase === 'reveal') {
+    if (isDescriber) {
+      return (
+        <View style={gs.screen}>
+          <VideoBg />
+          <GameTopBar
+            players={players} myPlayerId={myPlayerId}
+            scores={gameState.scores} round={gameState.round}
+            totalRounds={ROUND_COUNT} timeLeft={null}
+          />
+          <View style={gs.revealCenter}>
+            <View style={gs.revealCard}>
+              <Text style={gs.revealEmoji}>{gameState.item.emoji}</Text>
+              <Text style={gs.revealLabel}>{gameState.item.label}</Text>
+              {!revealReady && (
+                <Text style={gs.revealHint}>Strateji belirle... {revealLeft}sn</Text>
+              )}
+            </View>
+          </View>
+          {revealReady && (
+            <View style={gs.actionRow}>
+              <TouchableOpacity
+                style={[gs.btn, gs.btnMint]}
+                onPress={() => handleChoice('truth')}
+              >
+                <Text style={gs.btnText}>✓ DOĞRU ANLAT</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[gs.btn, gs.btnCoral]}
+                onPress={() => handleChoice('bluff')}
+              >
+                <Text style={gs.btnText}>✗ ALDAT</Text>
+              </TouchableOpacity>
+            </View>
+          )}
+          <PiPView />
+        </View>
+      );
+    }
+
+    return (
+      <View style={gs.screen}>
+        <VideoBg />
+        <GameTopBar
+          players={players} myPlayerId={myPlayerId}
+          scores={gameState.scores} round={gameState.round}
+          totalRounds={ROUND_COUNT} timeLeft={null}
+        />
+        <View style={gs.centeredOverlay}>
+          <Text style={gs.waitEmoji}>🕵️</Text>
+          <Text style={gs.waitText}>Rakip hazırlanıyor...</Text>
+        </View>
+        <PiPView />
+      </View>
+    );
+  }
+
+  // ── Phase: playing ───────────────────────────────────────────────────────
+  if (gameState.phase === 'playing') {
+    const questionsLeft = 3 - gameState.questions_used;
+
+    if (isDescriber) {
+      return (
+        <View style={gs.screen}>
+          <VideoBg />
+          <GameTopBar
+            players={players} myPlayerId={myPlayerId}
+            scores={gameState.scores} round={gameState.round}
+            totalRounds={ROUND_COUNT} timeLeft={timeLeft}
+          />
+          <View style={gs.roleBadgeWrap}>
+            <View style={gs.roleBadge}>
+              <Text style={gs.roleBadgeText}>🎙 Sen anlatıyorsun</Text>
+            </View>
+          </View>
+          <ItemCard item={gameState.item} />
+          <PiPView />
+        </View>
+      );
+    }
+
+    return (
+      <View style={gs.screen}>
+        <VideoBg />
+        <GameTopBar
+          players={players} myPlayerId={myPlayerId}
+          scores={gameState.scores} round={gameState.round}
+          totalRounds={ROUND_COUNT} timeLeft={timeLeft}
+        />
+        <View style={gs.roleBadgeWrap}>
+          <View style={[gs.roleBadge, { backgroundColor: colors.mint + 'cc' }]}>
+            <Text style={gs.roleBadgeText}>👂 Rakip anlatıyor</Text>
+          </View>
+        </View>
+        <PiPView />
+        <View style={gs.actionRow}>
+          <TouchableOpacity
+            style={[gs.btn, questionsLeft > 0 ? gs.btnMint : gs.btnMuted]}
+            onPress={handleAskQuestion}
+            disabled={questionsLeft === 0}
+          >
+            <Text style={gs.btnText}>
+              {questionsLeft > 0 ? `Soru Sor (${questionsLeft} hak)` : 'Soru hakkın bitti'}
+            </Text>
+          </TouchableOpacity>
+        </View>
+      </View>
+    );
+  }
+
+  // ── Phase: guessing ──────────────────────────────────────────────────────
+  if (gameState.phase === 'guessing') {
+    if (isGuesser) {
+      return (
+        <View style={gs.screen}>
+          <VideoBg />
+          <GameTopBar
+            players={players} myPlayerId={myPlayerId}
+            scores={gameState.scores} round={gameState.round}
+            totalRounds={ROUND_COUNT} timeLeft={null}
+          />
+          <View style={gs.centeredOverlay}>
+            <Text style={gs.waitEmoji}>🤔</Text>
+            <Text style={gs.waitText}>Tahmin Vakti!</Text>
+            <Text style={gs.waitSub}>Gerçeği mi söyledi?</Text>
+          </View>
+          <PiPView />
+          <View style={gs.actionRow}>
+            <TouchableOpacity style={[gs.btn, gs.btnMint]} onPress={() => handleGuess('truth')}>
+              <Text style={gs.btnText}>DOĞRU SÖYLÜYOR 🟢</Text>
+            </TouchableOpacity>
+            <TouchableOpacity style={[gs.btn, gs.btnCoral]} onPress={() => handleGuess('bluff')}>
+              <Text style={gs.btnText}>YALAN SÖYLÜYOR 🔴</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      );
+    }
+
+    return (
+      <View style={gs.screen}>
+        <VideoBg />
+        <GameTopBar
+          players={players} myPlayerId={myPlayerId}
+          scores={gameState.scores} round={gameState.round}
+          totalRounds={ROUND_COUNT} timeLeft={null}
+        />
+        <View style={gs.centeredOverlay}>
+          <Text style={gs.waitEmoji}>⏳</Text>
+          <Text style={gs.waitText}>Rakip tahmin ediyor...</Text>
+        </View>
+        <PiPView />
+      </View>
+    );
+  }
+
+  // ── Phase: result ────────────────────────────────────────────────────────
+  if (gameState.phase === 'result') {
+    const guessCorrect = gameState.guess !== null && gameState.guess === gameState.choice;
+    const myScore = gameState.scores[myPlayerId] ?? 0;
+    const opponentId = players.find((p) => p.id !== myPlayerId)?.id;
+    const opponentScore = opponentId ? (gameState.scores[opponentId] ?? 0) : 0;
+    const iWon = (isGuesser && guessCorrect) || (isDescriber && !guessCorrect);
+    const isHost = players.find((p) => p.role === 'host')?.id === myPlayerId;
+
+    return (
+      <View style={gs.screen}>
+        <VideoBg />
+        <GameTopBar
+          players={players} myPlayerId={myPlayerId}
+          scores={gameState.scores} round={gameState.round}
+          totalRounds={ROUND_COUNT} timeLeft={null}
+        />
+        <View style={gs.resultOverlay}>
+          <Text style={gs.waitEmoji}>{iWon ? '🎉' : '😅'}</Text>
+          <Text style={[gs.resultTitle, { color: iWon ? colors.mint : colors.coral }]}>
+            {iWon ? 'KAZANDIN!' : 'KAYBETTİN!'}
+          </Text>
+          <View style={gs.resultCard}>
+            <View style={gs.resultRow}>
+              <Text style={{ fontSize: 36 }}>{gameState.item.emoji}</Text>
+              <Text style={gs.resultItemLabel}>{gameState.item.label}</Text>
+            </View>
+            <View style={gs.resultMeta}>
+              <Text style={[gs.resultChip, { color: gameState.choice === 'truth' ? colors.mint : colors.coral }]}>
+                {gameState.choice === 'truth' ? 'Doğru anlattı ✓' : 'Blöf yaptı 🎭'}
+              </Text>
+              <Text style={[gs.resultChip, { color: guessCorrect ? colors.mint : colors.coral }]}>
+                {gameState.guess === 'truth' ? 'Doğru dedi' : 'Yalan dedi'} {guessCorrect ? '✓' : '✗'}
+              </Text>
+            </View>
+            <View style={gs.scoreRow}>
+              <Text style={[gs.scoreBig, { color: colors.coral }]}>{myScore}</Text>
+              <Text style={gs.scoreSep}>—</Text>
+              <Text style={[gs.scoreBig, { color: colors.mint }]}>{opponentScore}</Text>
+            </View>
+          </View>
+          {isHost ? (
+            <TouchableOpacity
+              style={[gs.btn, gs.btnCoral, { marginTop: 14, width: '100%' }]}
+              onPress={handleNextRound}
+            >
+              <Text style={gs.btnText}>
+                {gameState.round < ROUND_COUNT
+                  ? `Sonraki Tur → (${gameState.round}/${ROUND_COUNT})`
+                  : 'Sonuçları Gör →'}
+              </Text>
+            </TouchableOpacity>
+          ) : (
+            <View style={{ alignItems: 'center', marginTop: 18 }}>
+              <ActivityIndicator color={colors.coral} />
+              <Text style={{ color: '#fff', fontSize: 12, marginTop: 6 }}>
+                Oda sahibi devam ettiriyor...
+              </Text>
+            </View>
+          )}
+        </View>
+      </View>
+    );
+  }
+
+  // ── Phase: finished ──────────────────────────────────────────────────────
+  if (gameState.phase === 'finished') {
+    const myScore = gameState.scores[myPlayerId] ?? 0;
+    const opponentId = players.find((p) => p.id !== myPlayerId)?.id;
+    const opponentScore = opponentId ? (gameState.scores[opponentId] ?? 0) : 0;
+    const iWon = myScore > opponentScore;
+    const tied = myScore === opponentScore;
+    const isHost = players.find((p) => p.role === 'host')?.id === myPlayerId;
+
+    return (
+      <View style={gs.screen}>
+        <VideoBg />
+        <View style={gs.finishedOverlay}>
+          <Text style={{ fontSize: 72 }}>{tied ? '🤝' : iWon ? '🏆' : '🥈'}</Text>
+          <Text style={gs.resultTitle}>
+            {tied ? 'Berabere!' : iWon ? 'Kazandın!' : 'Kaybettin!'}
+          </Text>
+          <Text style={{ color: 'rgba(255,255,255,0.55)', fontSize: 13, marginTop: 4 }}>
+            {ROUND_COUNT} tur tamamlandı
+          </Text>
+          <View style={[gs.scoreRow, { marginTop: 20 }]}>
+            <Text style={[gs.scoreBig, { color: colors.coral, fontSize: 52 }]}>{myScore}</Text>
+            <Text style={[gs.scoreSep, { fontSize: 28 }]}>—</Text>
+            <Text style={[gs.scoreBig, { color: colors.mint, fontSize: 52 }]}>{opponentScore}</Text>
+          </View>
+          <View style={{ gap: 10, width: '100%', marginTop: 28 }}>
+            {isHost && (
+              <TouchableOpacity style={[gs.btn, gs.btnCoral]} onPress={handlePlayAgain}>
+                <Text style={gs.btnText}>Tekrar Oyna</Text>
+              </TouchableOpacity>
+            )}
+            <TouchableOpacity style={[gs.btn, gs.btnMuted]} onPress={() => router.replace('/')}>
+              <Text style={[gs.btnText, { color: '#fff' }]}>Ana Sayfa</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </View>
+    );
+  }
+
+  return null;
+}
+
+// ── Video background (placeholder — replace with Agora RtcSurfaceView in EAS build) ──
+function VideoBg() {
+  return <View style={[StyleSheet.absoluteFillObject, { backgroundColor: '#1a1a2e' }]} />;
+}
+
+// ── Self-view PiP bottom-right (placeholder — replace with Agora local stream) ──────
+function PiPView() {
+  return (
+    <View style={gs.pip}>
+      <Text style={{ fontSize: 22, opacity: 0.4 }}>👤</Text>
+    </View>
+  );
+}
+
+// ── Styles ────────────────────────────────────────────────────────────────────────────
+const gs = StyleSheet.create({
+  screen: { flex: 1 },
+  loadingScreen: {
+    flex: 1,
+    backgroundColor: colors.beige,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 12,
+  },
+  loadingText: { color: colors.textMuted, fontSize: 14 },
+
+  pip: {
+    position: 'absolute',
+    bottom: 90,
+    right: 12,
+    width: 64,
+    height: 80,
+    borderRadius: 14,
+    backgroundColor: '#2a1a2e',
+    borderWidth: 2,
+    borderColor: 'rgba(255,255,255,0.3)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 8,
+    elevation: 6,
+  },
+
+  roleBadgeWrap: {
+    position: 'absolute',
+    top: 115,
+    left: 0,
+    right: 0,
+    alignItems: 'center',
+  },
+  roleBadge: {
+    backgroundColor: colors.coral + 'cc',
+    borderRadius: 20,
+    paddingHorizontal: 14,
+    paddingVertical: 4,
+  },
+  roleBadgeText: { color: '#fff', fontSize: 11, fontWeight: '700' },
+
+  centeredOverlay: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 10,
+  },
+  waitEmoji: { fontSize: 58 },
+  waitText: { color: '#fff', fontSize: 20, fontWeight: '800' },
+  waitSub: { color: 'rgba(255,255,255,0.6)', fontSize: 14 },
+
+  revealCenter: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  revealCard: {
+    backgroundColor: 'rgba(255,253,249,0.96)',
+    borderRadius: 24,
+    padding: 28,
+    alignItems: 'center',
+    gap: 10,
+    width: 270,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.25,
+    shadowRadius: 16,
+    elevation: 10,
+  },
+  revealEmoji: { fontSize: 76 },
+  revealLabel: {
+    fontSize: 22,
+    fontWeight: '800',
+    color: colors.textPrimary,
+    textAlign: 'center',
+  },
+  revealHint: { color: colors.coral, fontSize: 13, fontWeight: '600' },
+
+  actionRow: {
+    position: 'absolute',
+    bottom: 0,
+    left: 0,
+    right: 0,
+    flexDirection: 'row',
+    gap: 10,
+    paddingHorizontal: 14,
+    paddingBottom: 30,
+    paddingTop: 12,
+    backgroundColor: overlay.darkStrong,
+  },
+  btn: {
+    flex: 1,
+    borderRadius: 14,
+    paddingVertical: 13,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  btnMint: { backgroundColor: colors.mint + 'ee' },
+  btnCoral: { backgroundColor: colors.coral + 'ee' },
+  btnMuted: { backgroundColor: 'rgba(255,255,255,0.15)' },
+  btnText: { color: '#fff', fontSize: 13, fontWeight: '800', letterSpacing: 0.5 },
+
+  resultOverlay: {
+    position: 'absolute',
+    top: 90,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 20,
+  },
+  resultTitle: { fontSize: 28, fontWeight: '900', color: '#fff', marginTop: 6 },
+  resultCard: {
+    backgroundColor: 'rgba(255,253,249,0.95)',
+    borderRadius: 20,
+    padding: 20,
+    width: '100%',
+    gap: 10,
+    marginTop: 14,
+  },
+  resultRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  resultItemLabel: { fontSize: 16, fontWeight: '800', color: colors.textPrimary, flex: 1 },
+  resultMeta: { flexDirection: 'row', gap: 14, flexWrap: 'wrap' },
+  resultChip: { fontSize: 13, fontWeight: '700' },
+  scoreRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 16,
+    marginTop: 8,
+  },
+  scoreBig: { fontSize: 36, fontWeight: '900' },
+  scoreSep: { color: colors.textMuted, fontSize: 18 },
+
+  finishedOverlay: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 24,
+    paddingTop: 60,
+  },
+});
