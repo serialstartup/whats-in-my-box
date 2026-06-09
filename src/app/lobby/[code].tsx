@@ -108,6 +108,19 @@ export default function LobbyScreen() {
     router.replace(`/game/${code}`);
   }
 
+  async function handleLeave() {
+    const myPlayerId = getMyPlayerId();
+    if (!myPlayerId || !roomId) {
+      router.replace('/');
+      return;
+    }
+    await supabase.from('room_players').delete().eq('id', myPlayerId);
+    if (isHost) {
+      await supabase.from('rooms').delete().eq('id', roomId);
+    }
+    router.replace('/');
+  }
+
   function toggleMute() {
     const next = !isMuted;
     setIsMuted(next);
@@ -128,7 +141,12 @@ export default function LobbyScreen() {
     <SafeAreaView style={s.safe}>
       <View style={s.container}>
         <View style={s.codeSection}>
-          <Text style={s.codeLabel}>ODA KODU</Text>
+          <View style={s.codeLabelRow}>
+            <Text style={s.codeLabel}>ODA KODU</Text>
+            <TouchableOpacity onPress={handleLeave}>
+              <Text style={s.leaveText}>Ayrıl</Text>
+            </TouchableOpacity>
+          </View>
           <View style={s.codeRow}>
             <Text style={s.code}>{code}</Text>
             <TouchableOpacity style={s.shareBtn} onPress={handleShare}>
@@ -205,7 +223,9 @@ const s = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.beige },
   container: { flex: 1, paddingHorizontal: 28, paddingTop: 32, gap: 28 },
   codeSection: { gap: 6 },
+  codeLabelRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   codeLabel: { fontSize: 11, fontWeight: '700', color: colors.textMuted, letterSpacing: 1.5 },
+  leaveText: { fontSize: 13, fontWeight: '600', color: '#EF4444' },
   codeRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   code: { fontSize: 40, fontWeight: '800', color: colors.coral, letterSpacing: 6 },
   shareBtn: { backgroundColor: colors.coral + '20', borderRadius: 12, paddingHorizontal: 14, paddingVertical: 6 },
