@@ -145,7 +145,7 @@ export default function LobbyScreen() {
               <InitialsAvatar
                 name={player.name}
                 size={42}
-                tint={idx === 0 ? colors.coral : colors.mint}
+                tint={idx === 0 ? 'coral' : 'mint'}
               />
               <View style={s.playerInfo}>
                 <Text style={s.playerName}>{player.name}</Text>

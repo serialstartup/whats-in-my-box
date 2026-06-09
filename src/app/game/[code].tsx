@@ -6,10 +6,11 @@ import {
   Alert,
   ActivityIndicator,
   StyleSheet,
+  TextInput,
 } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { supabase, type GameState, type RoomPlayer } from '../../lib/supabase';
-import { getRandomItem } from '../../data/items';
+import { getRandomItem, getRandomItemExcluding } from '../../data/items';
 import { getMyPlayerId } from '../../lib/session';
 import { colors, overlay } from '../../lib/colors';
 import { ItemCard } from '../../components/game/ItemCard';
@@ -28,6 +29,7 @@ export default function GameScreen() {
   const [myPlayerId, setMyPlayerId] = useState<string | null>(null);
   const [timeLeft, setTimeLeft] = useState<number>(TIMER_SECONDS);
   const [loading, setLoading] = useState(true);
+  const [questionText, setQuestionText] = useState('');
 
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
@@ -171,8 +173,13 @@ export default function GameScreen() {
   }
 
   async function handleAskQuestion() {
-    if (!gameState || gameState.questions_used >= 3) return;
-    await updateGameState({ questions_used: gameState.questions_used + 1 });
+    if (!gameState || gameState.questions_used >= 3 || !questionText.trim()) return;
+    const updatedQuestions = [...(gameState.questions ?? []), questionText.trim()];
+    await updateGameState({
+      questions_used: gameState.questions_used + 1,
+      questions: updatedQuestions,
+    });
+    setQuestionText('');
   }
 
   async function advanceToGuessing() {
@@ -204,7 +211,7 @@ export default function GameScreen() {
     // Swap describer: find the other player
     const otherPlayer = players.find((p) => p.id !== gameState.describer_id);
     const nextDescriberId = otherPlayer?.id ?? gameState.describer_id;
-    const nextItem = getRandomItem();
+    const nextItem = getRandomItemExcluding(gameState.item.id);
 
     await updateGameState({
       round: nextRound,
@@ -214,6 +221,7 @@ export default function GameScreen() {
       choice: null,
       timer_end: null,
       questions_used: 0,
+      questions: [],
       guess: null,
     });
   }
@@ -230,6 +238,7 @@ export default function GameScreen() {
       choice: null,
       timer_end: null,
       questions_used: 0,
+      questions: [],
       guess: null,
       scores: {},
     };
@@ -325,6 +334,13 @@ export default function GameScreen() {
               <Text style={gs.roleBadgeText}>🎙 Sen anlatıyorsun</Text>
             </View>
           </View>
+          {gameState.questions && gameState.questions.length > 0 && (
+            <View style={gs.questionBanner}>
+              <Text style={gs.questionBannerText}>
+                ❓ {gameState.questions[gameState.questions.length - 1]}
+              </Text>
+            </View>
+          )}
           <ItemCard item={gameState.item} />
           <PiPView />
         </View>
@@ -345,15 +361,24 @@ export default function GameScreen() {
           </View>
         </View>
         <PiPView />
-        <View style={gs.actionRow}>
+        <View style={gs.questionInputArea}>
+          <TextInput
+            style={gs.questionInput}
+            placeholder={questionsLeft > 0 ? `Soru sor (${questionsLeft} hak)` : 'Soru hakkın bitti'}
+            placeholderTextColor="rgba(255,255,255,0.45)"
+            value={questionText}
+            onChangeText={setQuestionText}
+            editable={questionsLeft > 0}
+            returnKeyType="send"
+            onSubmitEditing={handleAskQuestion}
+            maxLength={80}
+          />
           <TouchableOpacity
-            style={[gs.btn, questionsLeft > 0 ? gs.btnMint : gs.btnMuted]}
+            style={[gs.sendBtn, (questionsLeft === 0 || !questionText.trim()) && gs.sendBtnDisabled]}
             onPress={handleAskQuestion}
-            disabled={questionsLeft === 0}
+            disabled={questionsLeft === 0 || !questionText.trim()}
           >
-            <Text style={gs.btnText}>
-              {questionsLeft > 0 ? `Soru Sor (${questionsLeft} hak)` : 'Soru hakkın bitti'}
-            </Text>
+            <Text style={gs.sendBtnText}>Gönder</Text>
           </TouchableOpacity>
         </View>
       </View>
@@ -682,5 +707,54 @@ const gs = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: 24,
     paddingTop: 60,
+  },
+
+  questionBanner: {
+    position: 'absolute',
+    bottom: 160,
+    left: 16,
+    right: 16,
+    backgroundColor: 'rgba(0,0,0,0.72)',
+    borderRadius: 14,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+  },
+  questionBannerText: {
+    color: '#fff',
+    fontSize: 14,
+    fontWeight: '500',
+  },
+
+  questionInputArea: {
+    position: 'absolute',
+    bottom: 40,
+    left: 16,
+    right: 16,
+    flexDirection: 'row',
+    gap: 8,
+    alignItems: 'center',
+  },
+  questionInput: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.65)',
+    color: '#fff',
+    borderRadius: 14,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    fontSize: 14,
+  },
+  sendBtn: {
+    backgroundColor: colors.mint,
+    borderRadius: 14,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+  },
+  sendBtnDisabled: {
+    opacity: 0.4,
+  },
+  sendBtnText: {
+    color: colors.textPrimary,
+    fontWeight: '700',
+    fontSize: 14,
   },
 });
