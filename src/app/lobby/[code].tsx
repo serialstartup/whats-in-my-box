@@ -1,10 +1,13 @@
 import { useEffect, useState, useRef } from "react";
-import { View, Text, TouchableOpacity, ActivityIndicator } from "react-native";
+import { View, Text, TouchableOpacity, ActivityIndicator, Share, StyleSheet } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { supabase, type RoomPlayer, type GameState } from "../../lib/supabase";
-import { joinVoiceChannel, leaveVoiceChannel, destroyAgoraEngine } from "../../lib/agora";
+import { joinVoiceChannel, leaveVoiceChannel, destroyAgoraEngine, muteLocalAudio } from "../../lib/agora";
 import { getRandomItem } from "../../data/items";
 import { getMyPlayerId } from "../../lib/session";
+import { InitialsAvatar } from "../../components/game/InitialsAvatar";
+import { colors } from "../../lib/colors";
 
 export default function LobbyScreen() {
   const { code } = useLocalSearchParams<{ code: string }>();
@@ -21,7 +24,6 @@ export default function LobbyScreen() {
 
     loadPlayers();
 
-    // Listen for game_state being set — navigate all players to game screen
     const channel = supabase
       .channel(`lobby-${code}`)
       .on(
@@ -93,6 +95,7 @@ export default function LobbyScreen() {
       choice: null,
       timer_end: null,
       questions_used: 0,
+      questions: [],
       guess: null,
       scores: {},
     };
@@ -102,12 +105,19 @@ export default function LobbyScreen() {
       .update({ game_state: initialState, status: "playing" })
       .eq("id", roomId);
 
-    // Host navigates immediately; guest navigates via real-time listener above
     router.replace(`/game/${code}`);
   }
 
   function toggleMute() {
-    setIsMuted((prev) => !prev);
+    const next = !isMuted;
+    setIsMuted(next);
+    muteLocalAudio(next);
+  }
+
+  async function handleShare() {
+    await Share.share({
+      message: `Kutumda Ne Var? oynamak ister misin? Oda kodum: ${code}`,
+    });
   }
 
   const myPlayerId = getMyPlayerId();
@@ -115,80 +125,107 @@ export default function LobbyScreen() {
   const isReady = players.length >= 2;
 
   return (
-    <View className="flex-1 bg-slate-900 px-8 pt-16 gap-8">
-      <View className="gap-2">
-        <Text className="text-slate-400 text-sm">Oda Kodu</Text>
-        <Text className="text-white text-4xl font-bold tracking-widest">{code}</Text>
-      </View>
-
-      <View className="gap-4">
-        <Text className="text-slate-400 text-sm">Oyuncular</Text>
-
-        {players.map((player) => (
-          <View
-            key={player.id}
-            className="bg-slate-800 rounded-2xl px-5 py-4 flex-row items-center gap-3"
-          >
-            <View className="w-10 h-10 rounded-full bg-violet-600 items-center justify-center">
-              <Text className="text-white font-bold text-base">
-                {player.name[0].toUpperCase()}
-              </Text>
-            </View>
-            <View className="flex-1">
-              <Text className="text-white font-semibold text-base">{player.name}</Text>
-              <Text className="text-slate-400 text-xs">
-                {player.role === "host" ? "Oda sahibi" : "Katıldı"}
-              </Text>
-            </View>
+    <SafeAreaView style={s.safe}>
+      <View style={s.container}>
+        <View style={s.codeSection}>
+          <Text style={s.codeLabel}>ODA KODU</Text>
+          <View style={s.codeRow}>
+            <Text style={s.code}>{code}</Text>
+            <TouchableOpacity style={s.shareBtn} onPress={handleShare}>
+              <Text style={s.shareBtnText}>Paylaş</Text>
+            </TouchableOpacity>
           </View>
-        ))}
+        </View>
 
-        {players.length < 2 && (
-          <View className="bg-slate-800 rounded-2xl px-5 py-4 border border-dashed border-slate-600 items-center">
-            <Text className="text-slate-500">2. oyuncu bekleniyor...</Text>
-          </View>
-        )}
-      </View>
+        <View style={s.section}>
+          <Text style={s.sectionLabel}>OYUNCULAR</Text>
 
-      <View className="gap-3 mt-auto mb-8">
-        <TouchableOpacity
-          className="bg-slate-700 rounded-2xl py-3 items-center"
-          onPress={toggleMute}
-        >
-          <Text className="text-white font-medium">
-            {isMuted ? "🔇 Sessizde" : "🎙️ Aktif"}
-          </Text>
-          {!voiceReady && (
-            <Text className="text-slate-500 text-xs mt-1">
-              (Ses: EAS Build gerekli)
-            </Text>
+          {players.map((player, idx) => (
+            <View key={player.id} style={s.playerCard}>
+              <InitialsAvatar
+                name={player.name}
+                size={42}
+                tint={idx === 0 ? colors.coral : colors.mint}
+              />
+              <View style={s.playerInfo}>
+                <Text style={s.playerName}>{player.name}</Text>
+                <Text style={s.playerRole}>
+                  {player.role === "host" ? "Oda sahibi" : "Katıldı"}
+                </Text>
+              </View>
+            </View>
+          ))}
+
+          {players.length < 2 && (
+            <View style={s.waitingCard}>
+              <Text style={s.waitingText}>2. oyuncu bekleniyor...</Text>
+            </View>
           )}
-        </TouchableOpacity>
+        </View>
 
-        {isHost ? (
+        <View style={s.footer}>
           <TouchableOpacity
-            className={`rounded-2xl py-4 items-center ${
-              isReady && !starting ? "bg-emerald-600" : "bg-slate-700 opacity-50"
-            }`}
-            disabled={!isReady || starting}
-            onPress={handleStartGame}
+            style={[s.muteBtn, isMuted && s.muteBtnMuted]}
+            onPress={toggleMute}
           >
-            {starting ? (
-              <ActivityIndicator color="white" />
-            ) : (
-              <Text className="text-white text-lg font-semibold">
-                {isReady ? "Oyunu Başlat" : "Oyuncu Bekleniyor"}
-              </Text>
+            <Text style={s.muteBtnText}>{isMuted ? "🔇 Sessizde" : "🎙️ Aktif"}</Text>
+            {!voiceReady && (
+              <Text style={s.voiceNote}>(Ses: EAS Build gerekli)</Text>
             )}
           </TouchableOpacity>
-        ) : (
-          <View className="rounded-2xl py-4 items-center bg-slate-800">
-            <Text className="text-slate-400 font-semibold">
-              {isReady ? "Oda sahibi oyunu başlatacak..." : "Oyuncu Bekleniyor"}
-            </Text>
-          </View>
-        )}
+
+          {isHost ? (
+            <TouchableOpacity
+              style={[s.startBtn, (!isReady || starting) && s.startBtnDisabled]}
+              disabled={!isReady || starting}
+              onPress={handleStartGame}
+            >
+              {starting ? (
+                <ActivityIndicator color="white" />
+              ) : (
+                <Text style={s.startBtnText}>
+                  {isReady ? "Oyunu Başlat" : "Oyuncu Bekleniyor"}
+                </Text>
+              )}
+            </TouchableOpacity>
+          ) : (
+            <View style={s.guestWait}>
+              <Text style={s.guestWaitText}>
+                {isReady ? "Oda sahibi oyunu başlatacak..." : "Oyuncu Bekleniyor"}
+              </Text>
+            </View>
+          )}
+        </View>
       </View>
-    </View>
+    </SafeAreaView>
   );
 }
+
+const s = StyleSheet.create({
+  safe: { flex: 1, backgroundColor: colors.beige },
+  container: { flex: 1, paddingHorizontal: 28, paddingTop: 32, gap: 28 },
+  codeSection: { gap: 6 },
+  codeLabel: { fontSize: 11, fontWeight: '700', color: colors.textMuted, letterSpacing: 1.5 },
+  codeRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  code: { fontSize: 40, fontWeight: '800', color: colors.coral, letterSpacing: 6 },
+  shareBtn: { backgroundColor: colors.coral + '20', borderRadius: 12, paddingHorizontal: 14, paddingVertical: 6 },
+  shareBtnText: { color: colors.coral, fontWeight: '700', fontSize: 13 },
+  section: { gap: 10 },
+  sectionLabel: { fontSize: 11, fontWeight: '700', color: colors.textMuted, letterSpacing: 1.5 },
+  playerCard: { backgroundColor: colors.beigeCard, borderRadius: 18, paddingHorizontal: 16, paddingVertical: 12, flexDirection: 'row', alignItems: 'center', gap: 12 },
+  playerInfo: { flex: 1 },
+  playerName: { fontSize: 16, fontWeight: '600', color: colors.textPrimary },
+  playerRole: { fontSize: 12, color: colors.textMuted, marginTop: 1 },
+  waitingCard: { backgroundColor: colors.beigeCard, borderRadius: 18, paddingVertical: 18, alignItems: 'center', borderWidth: 1.5, borderStyle: 'dashed', borderColor: '#ddd' },
+  waitingText: { fontSize: 14, color: colors.textMuted },
+  footer: { marginTop: 'auto', marginBottom: 16, gap: 10 },
+  muteBtn: { backgroundColor: colors.mint, borderRadius: 16, paddingVertical: 12, alignItems: 'center' },
+  muteBtnMuted: { backgroundColor: '#ddd' },
+  muteBtnText: { fontSize: 15, fontWeight: '600', color: colors.textPrimary },
+  voiceNote: { fontSize: 11, color: colors.textMuted, marginTop: 2 },
+  startBtn: { backgroundColor: colors.coral, borderRadius: 20, paddingVertical: 16, alignItems: 'center' },
+  startBtnDisabled: { backgroundColor: '#ccc' },
+  startBtnText: { color: '#fff', fontSize: 17, fontWeight: '700' },
+  guestWait: { backgroundColor: colors.beigeCard, borderRadius: 20, paddingVertical: 16, alignItems: 'center' },
+  guestWaitText: { color: colors.textMuted, fontSize: 15, fontWeight: '600' },
+});
