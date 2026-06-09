@@ -34,6 +34,7 @@ export type GameState = {
   choice: "truth" | "bluff" | null;
   timer_end: string | null;
   questions_used: number;
+  questions: string[];
   guess: "truth" | "bluff" | null;
   scores: Record<string, number>;
 };
