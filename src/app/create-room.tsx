@@ -1,8 +1,10 @@
 import { useState } from "react";
-import { View, Text, TextInput, TouchableOpacity, Alert, ActivityIndicator } from "react-native";
+import { View, Text, TextInput, TouchableOpacity, Alert, ActivityIndicator, StyleSheet } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { supabase } from "../lib/supabase";
 import { setMyPlayerId } from "../lib/session";
+import { colors } from "../lib/colors";
 
 function generateRoomCode(): string {
   return Math.random().toString(36).slice(2, 8).toUpperCase();
@@ -50,34 +52,45 @@ export default function CreateRoomScreen() {
   }
 
   return (
-    <View className="flex-1 bg-slate-900 px-8 pt-16 gap-6">
-      <Text className="text-white text-3xl font-bold">Oda Oluştur</Text>
-      <Text className="text-slate-400">İsmini gir, arkadaşın kodu girerek katılır.</Text>
+    <SafeAreaView style={s.safe}>
+      <View style={s.container}>
+        <Text style={s.title}>Oda Oluştur</Text>
+        <Text style={s.subtitle}>İsmini gir, arkadaşın kodu girerek katılır.</Text>
 
-      <View className="gap-3 mt-4">
-        <Text className="text-slate-300 text-sm">Adın</Text>
-        <TextInput
-          className="bg-slate-800 text-white rounded-xl px-4 py-3 text-base"
-          placeholder="Adını gir"
-          placeholderTextColor="#64748b"
-          value={name}
-          onChangeText={setName}
-          autoFocus
-          maxLength={20}
-        />
+        <View style={s.field}>
+          <Text style={s.label}>Adın</Text>
+          <TextInput
+            style={s.input}
+            placeholder="Adını gir"
+            placeholderTextColor={colors.textMuted}
+            value={name}
+            onChangeText={setName}
+            autoFocus
+            maxLength={20}
+          />
+        </View>
+
+        <TouchableOpacity
+          style={[s.btn, loading && s.btnDisabled]}
+          onPress={handleCreate}
+          disabled={loading}
+        >
+          {loading ? <ActivityIndicator color="white" /> : <Text style={s.btnText}>Oda Oluştur</Text>}
+        </TouchableOpacity>
       </View>
-
-      <TouchableOpacity
-        className={`rounded-2xl py-4 items-center mt-4 ${loading ? "bg-violet-800" : "bg-violet-600"}`}
-        onPress={handleCreate}
-        disabled={loading}
-      >
-        {loading ? (
-          <ActivityIndicator color="white" />
-        ) : (
-          <Text className="text-white text-lg font-semibold">Oda Oluştur</Text>
-        )}
-      </TouchableOpacity>
-    </View>
+    </SafeAreaView>
   );
 }
+
+const s = StyleSheet.create({
+  safe: { flex: 1, backgroundColor: colors.beige },
+  container: { flex: 1, paddingHorizontal: 28, paddingTop: 40, gap: 8 },
+  title: { fontSize: 30, fontWeight: '800', color: colors.textPrimary, marginBottom: 4 },
+  subtitle: { fontSize: 14, color: colors.textMuted, marginBottom: 24 },
+  field: { gap: 6 },
+  label: { fontSize: 13, color: colors.textMuted, fontWeight: '500' },
+  input: { backgroundColor: colors.beigeCard, color: colors.textPrimary, borderRadius: 14, paddingHorizontal: 16, paddingVertical: 13, fontSize: 16 },
+  btn: { backgroundColor: colors.coral, borderRadius: 20, paddingVertical: 16, alignItems: 'center', marginTop: 16 },
+  btnDisabled: { opacity: 0.6 },
+  btnText: { color: '#fff', fontSize: 17, fontWeight: '700' },
+});
