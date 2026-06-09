@@ -205,6 +205,7 @@ export default function GameScreen() {
 
     if (nextRound > ROUND_COUNT) {
       await updateGameState({ phase: "finished" });
+      await supabase.from("rooms").update({ status: "finished" }).eq("id", roomId!);
       return;
     }
 
