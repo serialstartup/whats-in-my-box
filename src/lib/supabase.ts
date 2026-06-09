@@ -13,10 +13,36 @@ export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
   },
 });
 
+export type GamePhase =
+  | "reveal"
+  | "playing"
+  | "guessing"
+  | "result"
+  | "finished";
+
+export type GameItem = {
+  id: string;
+  label: string;
+  emoji: string;
+};
+
+export type GameState = {
+  round: number;
+  phase: GamePhase;
+  describer_id: string;
+  item: GameItem;
+  choice: "truth" | "bluff" | null;
+  timer_end: string | null;
+  questions_used: number;
+  guess: "truth" | "bluff" | null;
+  scores: Record<string, number>;
+};
+
 export type Room = {
   id: string;
   code: string;
   status: "waiting" | "playing" | "finished";
+  game_state: GameState | null;
   created_at: string;
 };
 

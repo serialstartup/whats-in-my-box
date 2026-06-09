@@ -2,7 +2,9 @@
 
 # Kutumda Ne Var? — Proje Notları
 
-- Detaylı bilgiler için obsidian dosyasını oku: '/Users/oguztasci/Desktop/secondBrain/application-ideas'.
+- Detaylı bilgiler için obsidian dosyasını oku:
+  - '/Users/oguztasci/Desktop/secondBrain/application-ideas/08-kutumda-ne-var'
+  - '/Users/oguztasci/Desktop/secondBrain/application-ideas/08-kutumda-ne-var/2026-06-03-kutumda-ne-var'
 
 ## Tech Stack
 

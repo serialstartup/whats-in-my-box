@@ -2,6 +2,7 @@ import { useState } from "react";
 import { View, Text, TextInput, TouchableOpacity, Alert, ActivityIndicator } from "react-native";
 import { useRouter } from "expo-router";
 import { supabase } from "../lib/supabase";
+import { setMyPlayerId } from "../lib/session";
 
 export default function JoinRoomScreen() {
   const router = useRouter();
@@ -43,11 +44,14 @@ export default function JoinRoomScreen() {
         return;
       }
 
-      const { error: playerError } = await supabase
+      const { data: player, error: playerError } = await supabase
         .from("room_players")
-        .insert({ room_id: room.id, name: name.trim(), role: "guest" });
+        .insert({ room_id: room.id, name: name.trim(), role: "guest" })
+        .select()
+        .single();
 
       if (playerError) throw playerError;
+      setMyPlayerId(player.id);
 
       router.push(`/lobby/${room.code}`);
     } catch (err) {
