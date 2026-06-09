@@ -54,6 +54,9 @@ export default function CreateRoomScreen() {
   return (
     <SafeAreaView style={s.safe}>
       <View style={s.container}>
+        <TouchableOpacity style={s.backBtn} onPress={() => router.back()}>
+          <Text style={s.backBtnText}>← Geri</Text>
+        </TouchableOpacity>
         <Text style={s.title}>Oda Oluştur</Text>
         <Text style={s.subtitle}>İsmini gir, arkadaşın kodu girerek katılır.</Text>
 
@@ -84,7 +87,9 @@ export default function CreateRoomScreen() {
 
 const s = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.beige },
-  container: { flex: 1, paddingHorizontal: 28, paddingTop: 40, gap: 8 },
+  container: { flex: 1, paddingHorizontal: 28, paddingTop: 16, gap: 8 },
+  backBtn: { paddingVertical: 8, alignSelf: 'flex-start', marginBottom: 8 },
+  backBtnText: { color: colors.coral, fontSize: 15, fontWeight: '600' },
   title: { fontSize: 30, fontWeight: '800', color: colors.textPrimary, marginBottom: 4 },
   subtitle: { fontSize: 14, color: colors.textMuted, marginBottom: 24 },
   field: { gap: 6 },

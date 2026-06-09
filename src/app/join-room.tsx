@@ -67,6 +67,9 @@ export default function JoinRoomScreen() {
   return (
     <SafeAreaView style={s.safe}>
       <View style={s.container}>
+        <TouchableOpacity style={s.backBtn} onPress={() => router.back()}>
+          <Text style={s.backBtnText}>← Geri</Text>
+        </TouchableOpacity>
         <Text style={s.title}>Odaya Katıl</Text>
         <Text style={s.subtitle}>Arkadaşının sana verdiği kodu gir.</Text>
 
@@ -112,7 +115,9 @@ export default function JoinRoomScreen() {
 
 const s = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.beige },
-  container: { flex: 1, paddingHorizontal: 28, paddingTop: 40, gap: 8 },
+  container: { flex: 1, paddingHorizontal: 28, paddingTop: 16, gap: 8 },
+  backBtn: { paddingVertical: 8, alignSelf: 'flex-start', marginBottom: 8 },
+  backBtnText: { color: colors.coral, fontSize: 15, fontWeight: '600' },
   title: { fontSize: 30, fontWeight: '800', color: colors.textPrimary, marginBottom: 4 },
   subtitle: { fontSize: 14, color: colors.textMuted, marginBottom: 16 },
   fields: { gap: 16 },
