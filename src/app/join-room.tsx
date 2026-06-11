@@ -70,12 +70,11 @@ export default function JoinRoomScreen() {
         <TouchableOpacity style={s.backBtn} onPress={() => router.back()}>
           <Text style={s.backBtnText}>← Geri</Text>
         </TouchableOpacity>
-        <Text style={s.title}>Odaya Katıl</Text>
-        <Text style={s.subtitle}>Arkadaşının sana verdiği kodu gir.</Text>
+        <Text style={s.title}>ODAYA KATIL</Text>
 
         <View style={s.fields}>
           <View style={s.field}>
-            <Text style={s.label}>Adın</Text>
+            <Text style={s.label}>ADIN</Text>
             <TextInput
               style={s.input}
               placeholder="Adını gir"
@@ -88,7 +87,7 @@ export default function JoinRoomScreen() {
           </View>
 
           <View style={s.field}>
-            <Text style={s.label}>Oda Kodu</Text>
+            <Text style={s.label}>ODA KODU</Text>
             <TextInput
               style={[s.input, s.codeInput]}
               placeholder="KUT439"
@@ -106,7 +105,7 @@ export default function JoinRoomScreen() {
           onPress={handleJoin}
           disabled={loading}
         >
-          {loading ? <ActivityIndicator color="white" /> : <Text style={s.btnText}>Katıl</Text>}
+          {loading ? <ActivityIndicator color="white" /> : <Text style={s.btnText}>KATIL</Text>}
         </TouchableOpacity>
       </View>
     </SafeAreaView>
@@ -114,18 +113,26 @@ export default function JoinRoomScreen() {
 }
 
 const s = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.beige },
-  container: { flex: 1, paddingHorizontal: 28, paddingTop: 16, gap: 8 },
+  safe: { flex: 1, backgroundColor: colors.bg },
+  container: { flex: 1, paddingHorizontal: 28, paddingTop: 16, gap: 10 },
   backBtn: { paddingVertical: 8, alignSelf: 'flex-start', marginBottom: 8 },
-  backBtnText: { color: colors.coral, fontSize: 15, fontWeight: '600' },
-  title: { fontSize: 30, fontWeight: '800', color: colors.textPrimary, marginBottom: 4 },
-  subtitle: { fontSize: 14, color: colors.textMuted, marginBottom: 16 },
+  backBtnText: { color: colors.textMuted, fontSize: 15, fontWeight: '600' },
+  title: { fontSize: 32, fontWeight: '900', color: colors.textPrimary, marginBottom: 16, letterSpacing: 1 },
   fields: { gap: 16 },
-  field: { gap: 6 },
-  label: { fontSize: 13, color: colors.textMuted, fontWeight: '500' },
-  input: { backgroundColor: colors.beigeCard, color: colors.textPrimary, borderRadius: 14, paddingHorizontal: 16, paddingVertical: 13, fontSize: 16 },
+  field: { gap: 8 },
+  label: { fontSize: 12, color: colors.textMuted, fontWeight: '700', letterSpacing: 2 },
+  input: {
+    backgroundColor: colors.surface,
+    color: colors.textPrimary,
+    borderRadius: 14,
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+    fontSize: 16,
+    borderWidth: 1,
+    borderColor: '#FFFFFF20',
+  },
   codeInput: { fontSize: 26, fontWeight: '700', letterSpacing: 6, textAlign: 'center' },
-  btn: { backgroundColor: colors.coral, borderRadius: 20, paddingVertical: 16, alignItems: 'center', marginTop: 16 },
-  btnDisabled: { opacity: 0.6 },
-  btnText: { color: '#fff', fontSize: 17, fontWeight: '700' },
+  btn: { backgroundColor: colors.coral, borderRadius: 14, paddingVertical: 18, alignItems: 'center', marginTop: 16 },
+  btnDisabled: { opacity: 0.5 },
+  btnText: { color: '#fff', fontSize: 16, fontWeight: '800', letterSpacing: 1 },
 });
