@@ -10,18 +10,17 @@ export default function HomeScreen() {
     <SafeAreaView style={s.safe}>
       <View style={s.container}>
         <View style={s.hero}>
-          <Text style={s.title}>Kutumda{"\n"}Ne Var?</Text>
-          <Text style={s.subtitle}>
-            Arkadaşınla oyna — gerçeği mi anlatıyor,{"\n"}yoksa blöf mü yapıyor?
-          </Text>
+          <Text style={s.icon}>📦</Text>
+          <Text style={s.title}>{"KUTUMDA\nNE VAR?"}</Text>
+          <Text style={s.subtitle}>Blöf mü söylüyorsun?</Text>
         </View>
 
         <View style={s.buttons}>
-          <TouchableOpacity style={[s.btn, s.btnCoral]} onPress={() => router.push("/create-room")}>
-            <Text style={s.btnLightText}>Oda Oluştur</Text>
+          <TouchableOpacity style={[s.btn, s.btnPrimary]} onPress={() => router.push("/create-room")}>
+            <Text style={s.btnText}>ODA OLUŞTUR</Text>
           </TouchableOpacity>
           <TouchableOpacity style={[s.btn, s.btnOutline]} onPress={() => router.push("/join-room")}>
-            <Text style={s.btnCoralText}>Odaya Katıl</Text>
+            <Text style={s.btnOutlineText}>ODAYA KATIL</Text>
           </TouchableOpacity>
         </View>
       </View>
@@ -30,15 +29,23 @@ export default function HomeScreen() {
 }
 
 const s = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.beige },
-  container: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 32, gap: 52 },
-  hero: { alignItems: 'center', gap: 14 },
-  title: { fontSize: 44, fontWeight: '800', color: colors.textPrimary, textAlign: 'center', lineHeight: 52 },
-  subtitle: { fontSize: 15, color: colors.textMuted, textAlign: 'center', lineHeight: 23 },
-  buttons: { width: '100%', gap: 12 },
-  btn: { borderRadius: 20, paddingVertical: 16, alignItems: 'center' },
-  btnCoral: { backgroundColor: colors.coral },
-  btnOutline: { borderWidth: 2, borderColor: colors.coral },
-  btnLightText: { color: '#fff', fontSize: 17, fontWeight: '700' },
-  btnCoralText: { color: colors.coral, fontSize: 17, fontWeight: '700' },
+  safe: { flex: 1, backgroundColor: colors.bg },
+  container: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 28, gap: 56 },
+  hero: { alignItems: 'center', gap: 16 },
+  icon: { fontSize: 72 },
+  title: {
+    fontSize: 56,
+    fontWeight: '900',
+    color: colors.coral,
+    textAlign: 'center',
+    lineHeight: 64,
+    letterSpacing: 2,
+  },
+  subtitle: { fontSize: 16, color: colors.textMuted, textAlign: 'center' },
+  buttons: { width: '100%', gap: 14 },
+  btn: { borderRadius: 14, paddingVertical: 18, alignItems: 'center' },
+  btnPrimary: { backgroundColor: colors.coral },
+  btnOutline: { borderWidth: 2, borderColor: colors.teal },
+  btnText: { color: '#fff', fontSize: 16, fontWeight: '800', letterSpacing: 1 },
+  btnOutlineText: { color: colors.teal, fontSize: 16, fontWeight: '800', letterSpacing: 1 },
 });
