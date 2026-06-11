@@ -9,7 +9,7 @@ type Props = {
 
 export function InitialsAvatar({ name, size = 28, tint = 'coral' }: Props) {
   const initial = name.trim().charAt(0).toUpperCase();
-  const bg = tint === 'coral' ? colors.coral : colors.mint;
+  const bg = tint === 'coral' ? colors.coral : colors.teal;
 
   return (
     <View
@@ -28,7 +28,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 2,
-    borderColor: '#fff',
+    borderColor: 'rgba(255,255,255,0.2)',
   },
   letter: { color: '#fff', fontWeight: '800' },
 });
