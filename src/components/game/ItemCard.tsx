@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { View, Text, TouchableOpacity, Modal, Pressable, StyleSheet } from 'react-native';
-import { colors, overlay } from '../../lib/colors';
+import { colors } from '../../lib/colors';
 import type { GameItem } from '../../lib/supabase';
 
 type Props = {
@@ -12,7 +12,6 @@ export function ItemCard({ item }: Props) {
 
   return (
     <>
-      {/* Small card — absolute bottom-left */}
       <TouchableOpacity
         style={styles.small}
         onPress={() => setExpanded(true)}
@@ -23,7 +22,6 @@ export function ItemCard({ item }: Props) {
         <Text style={styles.hint}>👆 büyüt</Text>
       </TouchableOpacity>
 
-      {/* Full-screen modal */}
       <Modal visible={expanded} transparent animationType="fade" statusBarTranslucent>
         <Pressable style={styles.backdrop} onPress={() => setExpanded(false)}>
           <View style={styles.modal}>
@@ -42,16 +40,16 @@ const styles = StyleSheet.create({
     position: 'absolute',
     bottom: 90,
     left: 12,
-    backgroundColor: overlay.frosted,
+    backgroundColor: colors.surface,
     borderRadius: 14,
     padding: 8,
     alignItems: 'center',
     width: 82,
-    borderWidth: 2,
-    borderColor: colors.coral + '88',
+    borderWidth: 1,
+    borderColor: colors.coral + '66',
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.2,
+    shadowOpacity: 0.4,
     shadowRadius: 8,
     elevation: 6,
   },
@@ -66,17 +64,19 @@ const styles = StyleSheet.create({
   hint: { color: colors.coral, fontSize: 8, marginTop: 2 },
   backdrop: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.7)',
+    backgroundColor: 'rgba(0,0,0,0.8)',
     alignItems: 'center',
     justifyContent: 'center',
   },
   modal: {
-    backgroundColor: colors.beige,
+    backgroundColor: colors.surface,
     borderRadius: 24,
     padding: 36,
     alignItems: 'center',
     width: 280,
     gap: 12,
+    borderWidth: 1,
+    borderColor: '#FFFFFF15',
   },
   bigEmoji: { fontSize: 80 },
   bigLabel: {
