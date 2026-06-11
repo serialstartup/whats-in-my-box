@@ -23,4 +23,5 @@ export const overlay = {
   dark:       'rgba(0,0,0,0.40)',
   darkStrong: 'rgba(0,0,0,0.65)',
   surface:    'rgba(22,24,39,0.95)',
+  frosted:    'rgba(22,24,39,0.95)',
 } as const;
