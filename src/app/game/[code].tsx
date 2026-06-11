@@ -12,7 +12,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { supabase, type GameState, type RoomPlayer } from '../../lib/supabase';
 import { getRandomItem, getRandomItemExcluding } from '../../data/items';
 import { getMyPlayerId } from '../../lib/session';
-import { colors, overlay } from '../../lib/colors';
+import { colors } from '../../lib/colors';
 import { ItemCard } from '../../components/game/ItemCard';
 import { GameTopBar } from '../../components/game/GameTopBar';
 
@@ -357,7 +357,7 @@ export default function GameScreen() {
           totalRounds={ROUND_COUNT} timeLeft={timeLeft}
         />
         <View style={gs.roleBadgeWrap}>
-          <View style={[gs.roleBadge, { backgroundColor: colors.mint + 'cc' }]}>
+          <View style={[gs.roleBadge, { backgroundColor: colors.teal + 'cc' }]}>
             <Text style={gs.roleBadgeText}>👂 Rakip anlatıyor</Text>
           </View>
         </View>
@@ -451,7 +451,7 @@ export default function GameScreen() {
         />
         <View style={gs.resultOverlay}>
           <Text style={gs.waitEmoji}>{iWon ? '🎉' : '😅'}</Text>
-          <Text style={[gs.resultTitle, { color: iWon ? colors.mint : colors.coral }]}>
+          <Text style={[gs.resultTitle, { color: iWon ? colors.teal : colors.bluff }]}>
             {iWon ? 'KAZANDIN!' : 'KAYBETTİN!'}
           </Text>
           <View style={gs.resultCard}>
@@ -460,17 +460,17 @@ export default function GameScreen() {
               <Text style={gs.resultItemLabel}>{gameState.item.label}</Text>
             </View>
             <View style={gs.resultMeta}>
-              <Text style={[gs.resultChip, { color: gameState.choice === 'truth' ? colors.mint : colors.coral }]}>
+              <Text style={[gs.resultChip, { color: gameState.choice === 'truth' ? colors.teal : colors.bluff }]}>
                 {gameState.choice === 'truth' ? 'Doğru anlattı ✓' : 'Blöf yaptı 🎭'}
               </Text>
-              <Text style={[gs.resultChip, { color: guessCorrect ? colors.mint : colors.coral }]}>
+              <Text style={[gs.resultChip, { color: guessCorrect ? colors.teal : colors.bluff }]}>
                 {gameState.guess === 'truth' ? 'Doğru dedi' : 'Yalan dedi'} {guessCorrect ? '✓' : '✗'}
               </Text>
             </View>
             <View style={gs.scoreRow}>
               <Text style={[gs.scoreBig, { color: colors.coral }]}>{myScore}</Text>
               <Text style={gs.scoreSep}>—</Text>
-              <Text style={[gs.scoreBig, { color: colors.mint }]}>{opponentScore}</Text>
+              <Text style={[gs.scoreBig, { color: colors.teal }]}>{opponentScore}</Text>
             </View>
           </View>
           {isHost ? (
@@ -520,7 +520,7 @@ export default function GameScreen() {
           <View style={[gs.scoreRow, { marginTop: 20 }]}>
             <Text style={[gs.scoreBig, { color: colors.coral, fontSize: 52 }]}>{myScore}</Text>
             <Text style={[gs.scoreSep, { fontSize: 28 }]}>—</Text>
-            <Text style={[gs.scoreBig, { color: colors.mint, fontSize: 52 }]}>{opponentScore}</Text>
+            <Text style={[gs.scoreBig, { color: colors.teal, fontSize: 52 }]}>{opponentScore}</Text>
           </View>
           <View style={{ gap: 10, width: '100%', marginTop: 28 }}>
             {isHost && (
@@ -542,7 +542,7 @@ export default function GameScreen() {
 
 // ── Video background (placeholder — replace with Agora RtcSurfaceView in EAS build) ──
 function VideoBg() {
-  return <View style={[StyleSheet.absoluteFillObject, { backgroundColor: '#1a1a2e' }]} />;
+  return <View style={[StyleSheet.absoluteFillObject, { backgroundColor: colors.bg }]} />;
 }
 
 // ── Self-view PiP bottom-right (placeholder — replace with Agora local stream) ──────
@@ -556,10 +556,10 @@ function PiPView() {
 
 // ── Styles ────────────────────────────────────────────────────────────────────────────
 const gs = StyleSheet.create({
-  screen: { flex: 1 },
+  screen: { flex: 1, backgroundColor: colors.bg },
   loadingScreen: {
     flex: 1,
-    backgroundColor: colors.beige,
+    backgroundColor: colors.bg,
     alignItems: 'center',
     justifyContent: 'center',
     gap: 12,
@@ -573,9 +573,9 @@ const gs = StyleSheet.create({
     width: 64,
     height: 80,
     borderRadius: 14,
-    backgroundColor: '#2a1a2e',
-    borderWidth: 2,
-    borderColor: 'rgba(255,255,255,0.3)',
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.15)',
     alignItems: 'center',
     justifyContent: 'center',
     shadowColor: '#000',
@@ -611,8 +611,8 @@ const gs = StyleSheet.create({
     gap: 10,
   },
   waitEmoji: { fontSize: 58 },
-  waitText: { color: '#fff', fontSize: 20, fontWeight: '800' },
-  waitSub: { color: 'rgba(255,255,255,0.6)', fontSize: 14 },
+  waitText: { color: '#fff', fontSize: 22, fontWeight: '900' },
+  waitSub: { color: colors.textMuted, fontSize: 14 },
 
   revealCenter: {
     position: 'absolute',
@@ -624,24 +624,27 @@ const gs = StyleSheet.create({
     justifyContent: 'center',
   },
   revealCard: {
-    backgroundColor: 'rgba(255,253,249,0.96)',
+    backgroundColor: colors.surface,
     borderRadius: 24,
-    padding: 28,
+    padding: 32,
     alignItems: 'center',
-    gap: 10,
-    width: 270,
+    gap: 12,
+    width: 280,
+    borderWidth: 1,
+    borderColor: '#FFFFFF15',
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.25,
+    shadowOpacity: 0.4,
     shadowRadius: 16,
     elevation: 10,
   },
-  revealEmoji: { fontSize: 76 },
+  revealEmoji: { fontSize: 80 },
   revealLabel: {
-    fontSize: 22,
-    fontWeight: '800',
+    fontSize: 24,
+    fontWeight: '900',
     color: colors.textPrimary,
     textAlign: 'center',
+    letterSpacing: 1,
   },
   revealHint: { color: colors.coral, fontSize: 13, fontWeight: '600' },
 
@@ -655,19 +658,21 @@ const gs = StyleSheet.create({
     paddingHorizontal: 14,
     paddingBottom: 30,
     paddingTop: 12,
-    backgroundColor: overlay.darkStrong,
+    backgroundColor: 'rgba(13,15,30,0.95)',
+    borderTopWidth: 1,
+    borderTopColor: '#FFFFFF10',
   },
   btn: {
     flex: 1,
     borderRadius: 14,
-    paddingVertical: 13,
+    paddingVertical: 16,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  btnMint: { backgroundColor: colors.mint + 'ee' },
-  btnCoral: { backgroundColor: colors.coral + 'ee' },
-  btnMuted: { backgroundColor: 'rgba(255,255,255,0.15)' },
-  btnText: { color: '#fff', fontSize: 13, fontWeight: '800', letterSpacing: 0.5 },
+  btnMint: { backgroundColor: colors.teal },
+  btnCoral: { backgroundColor: colors.bluff },
+  btnMuted: { backgroundColor: colors.surface, borderWidth: 1, borderColor: '#FFFFFF20' },
+  btnText: { color: '#fff', fontSize: 14, fontWeight: '900', letterSpacing: 1 },
 
   resultOverlay: {
     position: 'absolute',
@@ -679,14 +684,16 @@ const gs = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: 20,
   },
-  resultTitle: { fontSize: 28, fontWeight: '900', color: '#fff', marginTop: 6 },
+  resultTitle: { fontSize: 32, fontWeight: '900', color: '#fff', marginTop: 6, letterSpacing: 1 },
   resultCard: {
-    backgroundColor: 'rgba(255,253,249,0.95)',
+    backgroundColor: colors.surface,
     borderRadius: 20,
     padding: 20,
     width: '100%',
     gap: 10,
     marginTop: 14,
+    borderWidth: 1,
+    borderColor: '#FFFFFF15',
   },
   resultRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   resultItemLabel: { fontSize: 16, fontWeight: '800', color: colors.textPrimary, flex: 1 },
@@ -715,16 +722,14 @@ const gs = StyleSheet.create({
     bottom: 160,
     left: 16,
     right: 16,
-    backgroundColor: 'rgba(0,0,0,0.72)',
+    backgroundColor: colors.surface,
     borderRadius: 14,
     paddingHorizontal: 16,
     paddingVertical: 10,
+    borderWidth: 1,
+    borderColor: '#FFFFFF15',
   },
-  questionBannerText: {
-    color: '#fff',
-    fontSize: 14,
-    fontWeight: '500',
-  },
+  questionBannerText: { color: '#fff', fontSize: 14, fontWeight: '500' },
 
   questionInputArea: {
     position: 'absolute',
@@ -737,25 +742,21 @@ const gs = StyleSheet.create({
   },
   questionInput: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.65)',
+    backgroundColor: colors.surface,
     color: '#fff',
     borderRadius: 14,
     paddingHorizontal: 14,
     paddingVertical: 10,
     fontSize: 14,
+    borderWidth: 1,
+    borderColor: '#FFFFFF20',
   },
   sendBtn: {
-    backgroundColor: colors.mint,
+    backgroundColor: colors.teal,
     borderRadius: 14,
     paddingHorizontal: 16,
     paddingVertical: 10,
   },
-  sendBtnDisabled: {
-    opacity: 0.4,
-  },
-  sendBtnText: {
-    color: colors.textPrimary,
-    fontWeight: '700',
-    fontSize: 14,
-  },
+  sendBtnDisabled: { opacity: 0.4 },
+  sendBtnText: { color: colors.bg, fontWeight: '800', fontSize: 14 },
 });
