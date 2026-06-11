@@ -140,56 +140,55 @@ export default function LobbyScreen() {
   return (
     <SafeAreaView style={s.safe}>
       <View style={s.container}>
+
+        {/* Code section */}
         <View style={s.codeSection}>
-          <View style={s.codeLabelRow}>
-            <Text style={s.codeLabel}>ODA KODU</Text>
-            <TouchableOpacity onPress={handleLeave}>
-              <Text style={s.leaveText}>Ayrıl</Text>
-            </TouchableOpacity>
-          </View>
+          <Text style={s.codeLabel}>ODA KODU</Text>
           <View style={s.codeRow}>
             <Text style={s.code}>{code}</Text>
             <TouchableOpacity style={s.shareBtn} onPress={handleShare}>
               <Text style={s.shareBtnText}>Paylaş</Text>
             </TouchableOpacity>
           </View>
+          <TouchableOpacity onPress={handleLeave}>
+            <Text style={s.leaveText}>Odadan Ayrıl</Text>
+          </TouchableOpacity>
         </View>
 
-        <View style={s.section}>
-          <Text style={s.sectionLabel}>OYUNCULAR</Text>
-
-          {players.map((player, idx) => (
-            <View key={player.id} style={s.playerCard}>
-              <InitialsAvatar
-                name={player.name}
-                size={42}
-                tint={idx === 0 ? 'coral' : 'mint'}
-              />
-              <View style={s.playerInfo}>
-                <Text style={s.playerName}>{player.name}</Text>
-                <Text style={s.playerRole}>
-                  {player.role === "host" ? "Oda sahibi" : "Katıldı"}
+        {/* Players */}
+        <View style={s.playersRow}>
+          {[0, 1].map((idx) => {
+            const player = players[idx];
+            return (
+              <View key={idx} style={s.playerSlot}>
+                <InitialsAvatar
+                  name={player?.name ?? '?'}
+                  size={56}
+                  tint={idx === 0 ? 'coral' : 'mint'}
+                />
+                <Text style={s.playerName} numberOfLines={1}>
+                  {player?.name ?? '...'}
                 </Text>
+                {player?.role === 'host' && (
+                  <View style={s.hostBadge}>
+                    <Text style={s.hostBadgeText}>HOST</Text>
+                  </View>
+                )}
+                {!player && (
+                  <Text style={s.waiting}>Bekleniyor…</Text>
+                )}
               </View>
-            </View>
-          ))}
-
-          {players.length < 2 && (
-            <View style={s.waitingCard}>
-              <Text style={s.waitingText}>2. oyuncu bekleniyor...</Text>
-            </View>
-          )}
+            );
+          })}
         </View>
 
+        {/* Footer */}
         <View style={s.footer}>
           <TouchableOpacity
             style={[s.muteBtn, isMuted && s.muteBtnMuted]}
             onPress={toggleMute}
           >
-            <Text style={s.muteBtnText}>{isMuted ? "🔇 Sessizde" : "🎙️ Aktif"}</Text>
-            {!voiceReady && (
-              <Text style={s.voiceNote}>(Ses: EAS Build gerekli)</Text>
-            )}
+            <Text style={s.muteBtnText}>{isMuted ? '🔇 Sessiz' : '🎙️ Mikrofon Açık'}</Text>
           </TouchableOpacity>
 
           {isHost ? (
@@ -202,50 +201,87 @@ export default function LobbyScreen() {
                 <ActivityIndicator color="white" />
               ) : (
                 <Text style={s.startBtnText}>
-                  {isReady ? "Oyunu Başlat" : "Oyuncu Bekleniyor"}
+                  {isReady ? 'OYUNU BAŞLAT' : 'OYUNCU BEKLENİYOR…'}
                 </Text>
               )}
             </TouchableOpacity>
           ) : (
             <View style={s.guestWait}>
               <Text style={s.guestWaitText}>
-                {isReady ? "Oda sahibi oyunu başlatacak..." : "Oyuncu Bekleniyor"}
+                {isReady ? 'Oda sahibi başlatacak…' : 'Oyuncu bekleniyor…'}
               </Text>
             </View>
           )}
         </View>
+
       </View>
     </SafeAreaView>
   );
 }
 
 const s = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.beige },
-  container: { flex: 1, paddingHorizontal: 28, paddingTop: 32, gap: 28 },
+  safe: { flex: 1, backgroundColor: colors.bg },
+  container: { flex: 1, paddingHorizontal: 28, paddingTop: 32, gap: 32 },
+
   codeSection: { gap: 6 },
-  codeLabelRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  codeLabel: { fontSize: 11, fontWeight: '700', color: colors.textMuted, letterSpacing: 1.5 },
-  leaveText: { fontSize: 13, fontWeight: '600', color: '#EF4444' },
-  codeRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  code: { fontSize: 40, fontWeight: '800', color: colors.coral, letterSpacing: 6 },
-  shareBtn: { backgroundColor: colors.coral + '20', borderRadius: 12, paddingHorizontal: 14, paddingVertical: 6 },
-  shareBtnText: { color: colors.coral, fontWeight: '700', fontSize: 13 },
-  section: { gap: 10 },
-  sectionLabel: { fontSize: 11, fontWeight: '700', color: colors.textMuted, letterSpacing: 1.5 },
-  playerCard: { backgroundColor: colors.beigeCard, borderRadius: 18, paddingHorizontal: 16, paddingVertical: 12, flexDirection: 'row', alignItems: 'center', gap: 12 },
-  playerInfo: { flex: 1 },
-  playerName: { fontSize: 16, fontWeight: '600', color: colors.textPrimary },
-  playerRole: { fontSize: 12, color: colors.textMuted, marginTop: 1 },
-  waitingCard: { backgroundColor: colors.beigeCard, borderRadius: 18, paddingVertical: 18, alignItems: 'center', borderWidth: 1.5, borderStyle: 'dashed', borderColor: '#ddd' },
-  waitingText: { fontSize: 14, color: colors.textMuted },
-  footer: { marginTop: 'auto', marginBottom: 16, gap: 10 },
-  muteBtn: { backgroundColor: colors.mint, borderRadius: 16, paddingVertical: 12, alignItems: 'center' },
-  muteBtnMuted: { backgroundColor: '#ddd' },
+  codeLabel: { fontSize: 12, fontWeight: '700', color: colors.textMuted, letterSpacing: 2 },
+  codeRow: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+  code: { fontSize: 44, fontWeight: '900', color: colors.textPrimary, letterSpacing: 6 },
+  shareBtn: {
+    backgroundColor: colors.surface,
+    borderRadius: 12,
+    paddingHorizontal: 14,
+    paddingVertical: 6,
+    borderWidth: 1,
+    borderColor: '#FFFFFF20',
+  },
+  shareBtnText: { color: colors.teal, fontWeight: '700', fontSize: 13 },
+  leaveText: { fontSize: 13, fontWeight: '600', color: colors.bluff, marginTop: 4 },
+
+  playersRow: { flexDirection: 'row', gap: 16 },
+  playerSlot: {
+    flex: 1,
+    backgroundColor: colors.surface,
+    borderRadius: 18,
+    paddingVertical: 20,
+    alignItems: 'center',
+    gap: 8,
+    borderWidth: 1,
+    borderColor: '#FFFFFF10',
+  },
+  playerName: { fontSize: 14, fontWeight: '700', color: colors.textPrimary, textAlign: 'center' },
+  hostBadge: {
+    backgroundColor: colors.teal + '33',
+    borderRadius: 8,
+    paddingHorizontal: 10,
+    paddingVertical: 2,
+    borderWidth: 1,
+    borderColor: colors.teal + '66',
+  },
+  hostBadgeText: { color: colors.teal, fontSize: 10, fontWeight: '800', letterSpacing: 1 },
+  waiting: { fontSize: 12, color: colors.textMuted },
+
+  footer: { marginTop: 'auto', marginBottom: 16, gap: 12 },
+  muteBtn: {
+    backgroundColor: colors.surface,
+    borderRadius: 14,
+    paddingVertical: 14,
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: '#FFFFFF15',
+  },
+  muteBtnMuted: { borderColor: colors.bluff + '66' },
   muteBtnText: { fontSize: 15, fontWeight: '600', color: colors.textPrimary },
-  voiceNote: { fontSize: 11, color: colors.textMuted, marginTop: 2 },
-  startBtn: { backgroundColor: colors.coral, borderRadius: 20, paddingVertical: 16, alignItems: 'center' },
-  startBtnDisabled: { backgroundColor: '#ccc' },
-  startBtnText: { color: '#fff', fontSize: 17, fontWeight: '700' },
-  guestWait: { backgroundColor: colors.beigeCard, borderRadius: 20, paddingVertical: 16, alignItems: 'center' },
+  startBtn: { backgroundColor: colors.coral, borderRadius: 14, paddingVertical: 18, alignItems: 'center' },
+  startBtnDisabled: { opacity: 0.4 },
+  startBtnText: { color: '#fff', fontSize: 16, fontWeight: '800', letterSpacing: 1 },
+  guestWait: {
+    backgroundColor: colors.surface,
+    borderRadius: 14,
+    paddingVertical: 18,
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: '#FFFFFF10',
+  },
   guestWaitText: { color: colors.textMuted, fontSize: 15, fontWeight: '600' },
 });
