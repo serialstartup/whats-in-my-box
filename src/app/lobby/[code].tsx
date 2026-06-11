@@ -15,7 +15,6 @@ export default function LobbyScreen() {
   const [players, setPlayers] = useState<RoomPlayer[]>([]);
   const [roomId, setRoomId] = useState<string | null>(null);
   const [isMuted, setIsMuted] = useState(false);
-  const [voiceReady, setVoiceReady] = useState(false);
   const [starting, setStarting] = useState(false);
   const uidRef = useRef(Math.floor(Math.random() * 100000));
 
@@ -74,7 +73,6 @@ export default function LobbyScreen() {
   async function joinVoice() {
     try {
       await joinVoiceChannel(code!, uidRef.current);
-      setVoiceReady(true);
     } catch (err) {
       console.warn("Ses bağlantısı kurulamadı:", err);
     }
@@ -164,7 +162,7 @@ export default function LobbyScreen() {
                 <InitialsAvatar
                   name={player?.name ?? '?'}
                   size={56}
-                  tint={idx === 0 ? 'coral' : 'mint'}
+                  tint={idx === 0 ? 'coral' : 'teal'}
                 />
                 <Text style={s.playerName} numberOfLines={1}>
                   {player?.name ?? '...'}

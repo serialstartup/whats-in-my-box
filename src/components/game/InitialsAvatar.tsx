@@ -4,7 +4,7 @@ import { colors } from '../../lib/colors';
 type Props = {
   name: string;
   size?: number;
-  tint?: 'coral' | 'mint';
+  tint?: 'coral' | 'teal';
 };
 
 export function InitialsAvatar({ name, size = 28, tint = 'coral' }: Props) {

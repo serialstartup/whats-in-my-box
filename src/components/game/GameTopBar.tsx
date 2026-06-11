@@ -49,7 +49,7 @@ export function GameTopBar({ players, myPlayerId, scores, round, totalRounds, ti
           <Text style={styles.name} numberOfLines={1}>{opponent?.name ?? '?'}</Text>
           <Text style={[styles.score, { color: colors.teal }]}>{opponentScore}p</Text>
         </View>
-        <InitialsAvatar name={opponent?.name ?? '?'} size={30} tint="mint" />
+        <InitialsAvatar name={opponent?.name ?? '?'} size={30} tint="teal" />
       </View>
     </View>
   );
