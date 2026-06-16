@@ -6,6 +6,7 @@ import { supabase, type RoomPlayer, type GameState } from "../../lib/supabase";
 import { joinVoiceChannel, leaveVoiceChannel, destroyAgoraEngine, muteLocalAudio } from "../../lib/agora";
 import { getRandomItem } from "../../data/items";
 import { getMyPlayerId } from "../../lib/session";
+import { sendHeartbeat } from "../../lib/presence";
 import { InitialsAvatar } from "../../components/game/InitialsAvatar";
 import { colors } from "../../lib/colors";
 
@@ -43,11 +44,13 @@ export default function LobbyScreen() {
       .subscribe();
 
     joinVoice();
+    sendHeartbeat('in_game');
 
     return () => {
       supabase.removeChannel(channel);
       leaveVoiceChannel();
       destroyAgoraEngine();
+      sendHeartbeat('online');
     };
   }, [code]);
 

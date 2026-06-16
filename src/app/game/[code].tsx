@@ -7,11 +7,15 @@ import {
   ActivityIndicator,
   StyleSheet,
   TextInput,
+  StyleProp,
+  ViewStyle,
 } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { supabase, type GameState, type RoomPlayer } from '../../lib/supabase';
 import { getRandomItem, getRandomItemExcluding } from '../../data/items';
 import { getMyPlayerId } from '../../lib/session';
+import { sendHeartbeat } from '../../lib/presence';
+import { joinVideoChannel, leaveVoiceChannel, destroyAgoraEngine } from '../../lib/agora';
 import { colors } from '../../lib/colors';
 import { ItemCard } from '../../components/game/ItemCard';
 import { GameTopBar } from '../../components/game/GameTopBar';
@@ -30,8 +34,10 @@ export default function GameScreen() {
   const [timeLeft, setTimeLeft] = useState<number>(TIMER_SECONDS);
   const [loading, setLoading] = useState(true);
   const [questionText, setQuestionText] = useState('');
+  const [remoteUid, setRemoteUid] = useState<number | null>(null);
 
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const uidRef = useRef(Math.floor(Math.random() * 100000));
 
   const REVEAL_SECONDS = 12;
   const [revealLeft, setRevealLeft] = useState(REVEAL_SECONDS);
@@ -42,6 +48,20 @@ export default function GameScreen() {
   useEffect(() => {
     if (!code) return;
     loadRoom();
+  }, [code]);
+
+  // ── Agora video ──────────────────────────────────────────────────────────
+  useEffect(() => {
+    if (!code) return;
+    joinVideoChannel(code, uidRef.current, setRemoteUid).catch((e) =>
+      console.warn('[Agora] Video bağlantısı kurulamadı:', e)
+    );
+    sendHeartbeat('in_game');
+    return () => {
+      leaveVoiceChannel();
+      destroyAgoraEngine();
+      sendHeartbeat('online');
+    };
   }, [code]);
 
   async function loadRoom() {
@@ -264,7 +284,7 @@ export default function GameScreen() {
     if (isDescriber) {
       return (
         <View style={gs.screen}>
-          <VideoBg />
+          <VideoBg remoteUid={remoteUid} />
           <GameTopBar
             players={players} myPlayerId={myPlayerId}
             scores={gameState.scores} round={gameState.round}
@@ -302,7 +322,7 @@ export default function GameScreen() {
 
     return (
       <View style={gs.screen}>
-        <VideoBg />
+        <VideoBg remoteUid={remoteUid} />
         <GameTopBar
           players={players} myPlayerId={myPlayerId}
           scores={gameState.scores} round={gameState.round}
@@ -324,7 +344,7 @@ export default function GameScreen() {
     if (isDescriber) {
       return (
         <View style={gs.screen}>
-          <VideoBg />
+          <VideoBg remoteUid={remoteUid} />
           <GameTopBar
             players={players} myPlayerId={myPlayerId}
             scores={gameState.scores} round={gameState.round}
@@ -350,7 +370,7 @@ export default function GameScreen() {
 
     return (
       <View style={gs.screen}>
-        <VideoBg />
+        <VideoBg remoteUid={remoteUid} />
         <GameTopBar
           players={players} myPlayerId={myPlayerId}
           scores={gameState.scores} round={gameState.round}
@@ -391,7 +411,7 @@ export default function GameScreen() {
     if (isGuesser) {
       return (
         <View style={gs.screen}>
-          <VideoBg />
+          <VideoBg remoteUid={remoteUid} />
           <GameTopBar
             players={players} myPlayerId={myPlayerId}
             scores={gameState.scores} round={gameState.round}
@@ -417,7 +437,7 @@ export default function GameScreen() {
 
     return (
       <View style={gs.screen}>
-        <VideoBg />
+        <VideoBg remoteUid={remoteUid} />
         <GameTopBar
           players={players} myPlayerId={myPlayerId}
           scores={gameState.scores} round={gameState.round}
@@ -443,7 +463,7 @@ export default function GameScreen() {
 
     return (
       <View style={gs.screen}>
-        <VideoBg />
+        <VideoBg remoteUid={remoteUid} />
         <GameTopBar
           players={players} myPlayerId={myPlayerId}
           scores={gameState.scores} round={gameState.round}
@@ -508,7 +528,7 @@ export default function GameScreen() {
 
     return (
       <View style={gs.screen}>
-        <VideoBg />
+        <VideoBg remoteUid={remoteUid} />
         <View style={gs.finishedOverlay}>
           <Text style={{ fontSize: 72 }}>{tied ? '🤝' : iWon ? '🏆' : '🥈'}</Text>
           <Text style={gs.resultTitle}>
@@ -540,16 +560,33 @@ export default function GameScreen() {
   return null;
 }
 
-// ── Video background (placeholder — replace with Agora RtcSurfaceView in EAS build) ──
-function VideoBg() {
-  return <View style={[StyleSheet.absoluteFillObject, { backgroundColor: colors.bg }]} />;
+function RtcView({ uid, style }: { uid: number; style: StyleProp<ViewStyle> }) {
+  let RtcSurfaceView: any = null;
+  try {
+    RtcSurfaceView = require('react-native-agora').RtcSurfaceView;
+  } catch {}
+  if (!RtcSurfaceView) return <View style={style} />;
+  return <RtcSurfaceView canvas={{ uid }} style={style} />;
 }
 
-// ── Self-view PiP bottom-right (placeholder — replace with Agora local stream) ──────
+function VideoBg({ remoteUid }: { remoteUid: number | null }) {
+  if (remoteUid === null) {
+    return <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.bg }]} />;
+  }
+  return <RtcView uid={remoteUid} style={StyleSheet.absoluteFill} />;
+}
+
 function PiPView() {
+  let RtcSurfaceView: any = null;
+  try {
+    RtcSurfaceView = require('react-native-agora').RtcSurfaceView;
+  } catch {}
   return (
     <View style={gs.pip}>
-      <Text style={{ fontSize: 22, opacity: 0.4 }}>👤</Text>
+      {RtcSurfaceView
+        ? <RtcSurfaceView canvas={{ uid: 0 }} style={StyleSheet.absoluteFill} />
+        : <Text style={{ fontSize: 22, opacity: 0.4 }}>👤</Text>
+      }
     </View>
   );
 }
