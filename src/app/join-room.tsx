@@ -1,16 +1,22 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { View, Text, TextInput, TouchableOpacity, Alert, ActivityIndicator, StyleSheet } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { supabase } from "../lib/supabase";
 import { setMyPlayerId } from "../lib/session";
+import { getMyProfileId, useProfile } from "../lib/profile";
 import { colors } from "../lib/colors";
 
 export default function JoinRoomScreen() {
   const router = useRouter();
+  const { profile } = useProfile();
   const [name, setName] = useState("");
   const [code, setCode] = useState("");
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    if (profile?.display_name && !name) setName(profile.display_name);
+  }, [profile?.display_name]);
 
   async function handleJoin() {
     if (!name.trim()) {
@@ -48,7 +54,7 @@ export default function JoinRoomScreen() {
 
       const { data: player, error: playerError } = await supabase
         .from("room_players")
-        .insert({ room_id: room.id, name: name.trim(), role: "guest" })
+        .insert({ room_id: room.id, name: name.trim(), role: "guest", profile_id: getMyProfileId() })
         .select()
         .single();
 

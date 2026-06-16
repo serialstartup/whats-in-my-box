@@ -26,6 +26,13 @@ export type GameItem = {
   emoji: string;
 };
 
+export type RoundLogEntry = {
+  describerId: string;
+  choice: "truth" | "bluff";
+  guess: "truth" | "bluff";
+  correct: boolean;
+};
+
 export type GameState = {
   round: number;
   phase: GamePhase;
@@ -37,7 +44,19 @@ export type GameState = {
   questions: string[];
   guess: "truth" | "bluff" | null;
   scores: Record<string, number>;
+  // Per-round history, used once at the 'finished' phase to tally each
+  // player's "Toplam Kandırma" / "Doğru Anlatım" contribution for finish_game().
+  roundLog?: RoundLogEntry[];
+  // Unique per play-through, NOT the same as the room code: "Tekrar Oyna" reuses
+  // the same room/code for a second match, but finish_game()'s idempotency check
+  // needs a fresh key per match so the rematch's results aren't silently dropped.
+  matchId?: string;
 };
+
+// Used to key finish_game()'s idempotency check (see GameState.matchId above).
+export function generateMatchId(): string {
+  return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+}
 
 export type Room = {
   id: string;
@@ -53,4 +72,5 @@ export type RoomPlayer = {
   name: string;
   role: "host" | "guest";
   created_at: string;
+  profile_id?: string | null;
 };

@@ -2,7 +2,7 @@ import { useEffect, useState, useRef } from "react";
 import { View, Text, TouchableOpacity, ActivityIndicator, Share, StyleSheet } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { supabase, type RoomPlayer, type GameState } from "../../lib/supabase";
+import { supabase, generateMatchId, type RoomPlayer, type GameState } from "../../lib/supabase";
 import { joinVoiceChannel, leaveVoiceChannel, destroyAgoraEngine, muteLocalAudio } from "../../lib/agora";
 import { getRandomItem } from "../../data/items";
 import { getMyPlayerId } from "../../lib/session";
@@ -99,6 +99,7 @@ export default function LobbyScreen() {
       questions: [],
       guess: null,
       scores: {},
+      matchId: generateMatchId(),
     };
 
     await supabase

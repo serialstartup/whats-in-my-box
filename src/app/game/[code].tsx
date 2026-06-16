@@ -11,7 +11,7 @@ import {
   ViewStyle,
 } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { supabase, type GameState, type RoomPlayer } from '../../lib/supabase';
+import { supabase, generateMatchId, type GameState, type RoomPlayer } from '../../lib/supabase';
 import { getRandomItem, getRandomItemExcluding } from '../../data/items';
 import { getMyPlayerId } from '../../lib/session';
 import { sendHeartbeat } from '../../lib/presence';
@@ -148,6 +148,47 @@ export default function GameScreen() {
     };
   }, [gameState?.phase, gameState?.timer_end, myPlayerId]);
 
+  // ── Record finished game (once per match) ───────────────────────────────
+  const finishReportedRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (gameState?.phase !== 'finished' || !myPlayerId || !gameState) return;
+    const matchKey = gameState.matchId ?? code ?? '';
+    if (!matchKey || finishReportedRef.current === matchKey) return;
+    finishReportedRef.current = matchKey;
+
+    const me = players.find((p) => p.id === myPlayerId);
+    const opponent = players.find((p) => p.id !== myPlayerId);
+    if (!me?.profile_id) return; // no persistent profile linked yet — skip silently
+
+    const myScore = gameState.scores[myPlayerId] ?? 0;
+    const opponentScore = opponent ? (gameState.scores[opponent.id] ?? 0) : 0;
+    const roundLog = gameState.roundLog ?? [];
+    // "Toplam Kandırma": describer chose to bluff and the guesser was fooled.
+    const bluffsSucceeded = roundLog.filter(
+      (r) => r.describerId === myPlayerId && r.choice === 'bluff' && !r.correct
+    ).length;
+    // "Doğru Anlatım": describer chose "✓ DOĞRU ANLAT" (told the truth) this round.
+    const truthsNarrated = roundLog.filter(
+      (r) => r.describerId === myPlayerId && r.choice === 'truth'
+    ).length;
+
+    supabase
+      .rpc('finish_game', {
+        p_room_code: matchKey,
+        p_me_profile_id: me.profile_id,
+        p_opponent_profile_id: opponent?.profile_id ?? null,
+        p_opponent_name: opponent?.name ?? '?',
+        p_my_score: myScore,
+        p_opponent_score: opponentScore,
+        p_rounds_played: gameState.round,
+        p_bluffs_succeeded: bluffsSucceeded,
+        p_truths_guessed: truthsNarrated,
+      })
+      .then(({ error }) => {
+        if (error) console.warn('[finish_game] failed', error);
+      });
+  }, [gameState?.phase, gameState?.matchId, myPlayerId, players]);
+
   // ── Helpers ──────────────────────────────────────────────────────────────
   const isDescriber = myPlayerId === gameState?.describer_id;
   const isGuesser = myPlayerId !== gameState?.describer_id && myPlayerId !== null;
@@ -216,7 +257,12 @@ export default function GameScreen() {
     const winner = correct ? myPlayerId! : gameState.describer_id;
     scores[winner] = (scores[winner] ?? 0) + 1;
 
-    await updateGameState({ guess, phase: "result", scores });
+    const roundLog = [
+      ...(gameState.roundLog ?? []),
+      { describerId: gameState.describer_id, choice: gameState.choice!, guess, correct },
+    ];
+
+    await updateGameState({ guess, phase: "result", scores, roundLog });
   }
 
   async function handleNextRound() {
@@ -262,6 +308,7 @@ export default function GameScreen() {
       questions: [],
       guess: null,
       scores: {},
+      matchId: generateMatchId(),
     };
     await supabase
       .from("rooms")

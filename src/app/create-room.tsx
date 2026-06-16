@@ -1,9 +1,10 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { View, Text, TextInput, TouchableOpacity, Alert, ActivityIndicator, StyleSheet } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { supabase } from "../lib/supabase";
 import { setMyPlayerId } from "../lib/session";
+import { getMyProfileId, useProfile } from "../lib/profile";
 import { colors } from "../lib/colors";
 
 function generateRoomCode(): string {
@@ -12,8 +13,15 @@ function generateRoomCode(): string {
 
 export default function CreateRoomScreen() {
   const router = useRouter();
+  const { profile } = useProfile();
   const [name, setName] = useState("");
   const [loading, setLoading] = useState(false);
+
+  // Prefill from the persistent profile once it loads, but keep it editable
+  // (least disruptive change — same UX, just removes typing friction).
+  useEffect(() => {
+    if (profile?.display_name && !name) setName(profile.display_name);
+  }, [profile?.display_name]);
 
   async function handleCreate() {
     if (!name.trim()) {
@@ -35,7 +43,7 @@ export default function CreateRoomScreen() {
 
       const { data: player, error: playerError } = await supabase
         .from("room_players")
-        .insert({ room_id: room.id, name: name.trim(), role: "host" })
+        .insert({ room_id: room.id, name: name.trim(), role: "host", profile_id: getMyProfileId() })
         .select()
         .single();
 
