@@ -44,3 +44,6 @@ example
 /android
 .superpowers/
 test_colors.ts
+
+# Supabase CLI local cache (project ref, version info — not source)
+supabase/.temp/
